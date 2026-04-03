@@ -702,6 +702,23 @@
     overflow: hidden;
   }
 
+  .pane-tab-bar {
+    display: flex;
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    white-space: nowrap;
+    user-select: none;
+    height: 32px;
+    align-items: stretch;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    margin: -48px -64px 24px;
+    padding: 0;
+    width: calc(100% + 128px);
+  }
+
   .pane {
     flex: 1;
     overflow-y: auto;
@@ -710,7 +727,7 @@
   }
   .pane.active { display: block; }
   .pane:focus { outline: none; }
-  .pane + .pane { border-left: 2px solid var(--accent); }
+  .pane + .pane.active { border-left: 2px solid var(--accent); }
 
   .pane .pane-article {
     max-width: 780px;
@@ -928,18 +945,10 @@ function getActiveTab() {
   return tabs.find(t => t.id === activeTabId) || null;
 }
 
-function renderTabBar() {
-  const bar = document.getElementById('tab-bar');
-  if (tabs.length <= 1 && !splitMode) {
-    bar.classList.remove('visible');
-    return;
-  }
-  bar.classList.add('visible');
-
+function renderTabHtml(tabList, highlightId) {
   let html = '';
-  for (const tab of tabs) {
-    const isActive = tab.id === activeTabId || tab.id === splitTabId;
-    const cls = isActive ? ' active' : '';
+  for (const tab of tabList) {
+    const cls = tab.id === highlightId ? ' active' : '';
     html += '<div class="tab' + cls + '" data-tab-id="' + tab.id + '" onclick="switchTab(\'' + tab.id + '\')" oncontextmenu="tabContextMenu(event, \'' + tab.id + '\')">';
     if (tab.locked) html += '<span style="font-size:10px;margin-right:4px;">🔒</span>';
     html += '<span class="tab-title">' + esc(tab.title) + '</span>';
@@ -948,7 +957,58 @@ function renderTabBar() {
     }
     html += '</div>';
   }
-  bar.innerHTML = html;
+  return html;
+}
+
+function renderTabBar() {
+  const bar = document.getElementById('tab-bar');
+
+  if (tabs.length <= 1 && !splitMode) {
+    bar.classList.remove('visible');
+    // Remove pane-level tab bars
+    document.querySelectorAll('.pane-tab-bar').forEach(el => el.remove());
+    return;
+  }
+
+  if (splitMode && splitTabId) {
+    // Split mode: hide global bar, show per-pane tab bars
+    bar.classList.remove('visible');
+
+    const leftTabs = tabs.filter(t => t.id !== splitTabId);
+    const rightTab = tabs.find(t => t.id === splitTabId);
+
+    // Left pane tab bar
+    const leftPane = document.getElementById('pane-' + activeTabId);
+    if (leftPane) {
+      let leftBar = leftPane.querySelector('.pane-tab-bar');
+      if (!leftBar) {
+        leftBar = document.createElement('div');
+        leftBar.className = 'pane-tab-bar';
+        leftPane.prepend(leftBar);
+      }
+      leftBar.innerHTML = renderTabHtml(leftTabs, activeTabId);
+    }
+
+    // Right pane tab bar
+    if (rightTab) {
+      const rightPane = document.getElementById('pane-' + splitTabId);
+      if (rightPane) {
+        let rightBar = rightPane.querySelector('.pane-tab-bar');
+        if (!rightBar) {
+          rightBar = document.createElement('div');
+          rightBar.className = 'pane-tab-bar';
+          rightPane.prepend(rightBar);
+        }
+        rightBar.innerHTML = renderTabHtml([rightTab], splitTabId);
+      }
+    }
+  } else {
+    // Normal mode: global tab bar
+    bar.classList.add('visible');
+    bar.innerHTML = renderTabHtml(tabs, activeTabId);
+    // Remove pane-level tab bars
+    document.querySelectorAll('.pane-tab-bar').forEach(el => el.remove());
+  }
 }
 
 function tabContextMenu(e, tabId) {
@@ -994,10 +1054,7 @@ function updatePaneVisibility() {
   const container = document.getElementById('panes-container');
   container.querySelectorAll('.pane').forEach(p => {
     const id = p.id.replace('pane-', '');
-    if (id === activeTabId) {
-      p.classList.add('active');
-      p.style.display = 'block';
-    } else if (splitMode && id === splitTabId) {
+    if (id === activeTabId || (splitMode && id === splitTabId)) {
       p.classList.add('active');
       p.style.display = 'block';
     } else {
