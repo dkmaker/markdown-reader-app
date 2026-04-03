@@ -1173,6 +1173,14 @@ function setupArticleLinks(article, filePath, tabId) {
   const mdLinks = article.querySelectorAll('a[href]');
   for (const link of mdLinks) {
     const href = link.getAttribute('href');
+    // External links → open in default browser
+    if (href && (href.startsWith('http://') || href.startsWith('https://'))) {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        api.openExternal(href);
+      });
+      continue;
+    }
     if (href && !href.startsWith('http') && !href.startsWith('#') && (href.endsWith('.md') || !href.includes('.'))) {
       const dir = filePath.substring(0, filePath.lastIndexOf('/') + 1);
       let target = href;

@@ -75,6 +75,11 @@ export function setupIpcHandlers(): void {
     return fs.existsSync(abs);
   });
 
+  // Open external URL in default browser
+  ipcMain.handle("open-external", (_event, url: string) => {
+    shell.openExternal(url);
+  });
+
   // Get platform
   ipcMain.handle("get-platform", () => {
     return process.platform;

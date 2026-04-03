@@ -39,6 +39,7 @@ export interface ElectronAPI {
   onContextMenuAction: (callback: (data: { action: string; text: string }) => void) => void;
 
   // Misc
+  openExternal: (url: string) => Promise<void>;
   getPlatform: () => Promise<string>;
   newWindow: () => Promise<void>;
   onTriggerOpenFolder: (callback: () => void) => void;
@@ -82,6 +83,7 @@ const api: ElectronAPI = {
     ipcRenderer.on("context-menu-action", (_event, data) => callback(data));
   },
 
+  openExternal: (url: string) => ipcRenderer.invoke("open-external", url),
   getPlatform: () => ipcRenderer.invoke("get-platform"),
   newWindow: () => ipcRenderer.invoke("new-window"),
   onTriggerOpenFolder: (callback: () => void) => {
