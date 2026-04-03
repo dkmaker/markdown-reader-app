@@ -1,0 +1,104 @@
+{
+  "id": "e3ad1525-9496-45d5-9d74-9072025c24d8",
+  "query": "electron-store latest version 2026 OR electron persist data JSON app.getPath",
+  "effort": "search",
+  "recency": "year",
+  "model": "sonar-pro",
+  "answer": "**The latest version of electron-store is 11.0.2**, as indicated by recent CI builds and commits on its GitHub repository.[4]\n\n### Key Details\n- electron-store is a module for simple data persistence in Electron apps, storing user preferences, app state, or cache as JSON without built-in Electron support for this.[2][4]\n- Version history includes **v11.0.0** (recently released) and **v11.0.2** (latest CI build).[4]\n- Note: Some users report issues with versions beyond **v8.2.0**, requiring downgrades for compatibility.[6]\n\n### Persisting Data with `app.getPath()` in Electron\nElectron's `app.getPath(name)` retrieves standard directories for data storage (e.g., `'userData'` for app-specific JSON files).[1] Combine this with libraries like electron-store for JSON persistence:\n- Example path: `app.getPath('userData')` points to the user's app data folder (e.g., `%APPDATA%` on Windows).[1]\n- electron-store defaults to this path internally for JSON storage, simplifying implementation.[4]\n\nNo 2026-specific updates appear in results; Electron itself is at version 38.1.1 (Sep 2025).[1] For full API docs, check the electron-store GitHub.[4]",
+  "citations": [
+    "https://electron.en.uptodown.com/windows/download",
+    "https://github.com/sindresorhus/electron-store/issues",
+    "https://www.youtube.com/watch?v=zdGF4v3yreE",
+    "https://github.com/sindresorhus/electron-store",
+    "https://www.telerik.com/fiddler/fiddler-everywhere/documentation/knowledge-base/setup-ca-electron-ubuntu",
+    "https://github.com/sindresorhus/electron-store/issues/298",
+    "https://rxdb.info/electron-database.html",
+    "https://mintlify.com/Jackson57279/polaris/guides/deployment/electron",
+    "https://brainhub.eu/library/electron-app-examples"
+  ],
+  "search_results": [
+    {
+      "title": "Download Electron 41.0.3 for Windows | Uptodown.com",
+      "url": "https://electron.en.uptodown.com/windows/download",
+      "date": "2026-03-18",
+      "last_updated": "2025-10-12",
+      "snippet": "Download the latest version of Electron for Windows. Create HTML, CSS and JavaScript apps in a single environment. Electron is a development framework for.",
+      "source": "web"
+    },
+    {
+      "title": "Issues · sindresorhus/electron-store - GitHub",
+      "url": "https://github.com/sindresorhus/electron-store/issues",
+      "date": "2025-08-07",
+      "last_updated": "2025-08-28",
+      "snippet": "Simple data persistence for your Electron app or module - Save and load user preferences, app state, cache, etc - sindresorhus/electron-store.",
+      "source": "web"
+    },
+    {
+      "title": "Build a Responsive ELECTRONIC E-Commerce Website ... - YouTube",
+      "url": "https://www.youtube.com/watch?v=zdGF4v3yreE",
+      "date": "2025-10-26",
+      "last_updated": "2026-01-10",
+      "snippet": "Build a Responsive ELECTRONIC E-Commerce Website using Elementor | WordPress Elementor Tutorial 2026 ... electronics store that looks perfect on all devices.",
+      "source": "web"
+    },
+    {
+      "title": "sindresorhus/electron-store: Simple data persistence for ... - GitHub",
+      "url": "https://github.com/sindresorhus/electron-store",
+      "date": "2025-10-05",
+      "last_updated": "2026-03-21",
+      "snippet": "Electron doesn't have a built-in way to persist user settings and other data. This module handles that for you, so you can focus on building your app.",
+      "source": "web"
+    },
+    {
+      "title": "Setting Up the Root Certificate for Electron Applications on Ubuntu",
+      "url": "https://www.telerik.com/fiddler/fiddler-everywhere/documentation/knowledge-base/setup-ca-electron-ubuntu",
+      "date": "2026-03-16",
+      "last_updated": "2026-03-28",
+      "snippet": "Setting Up the Root Certificate for Electron Applications on Ubuntu. Updated on Mar 16, 2026. Environment. Product, Fiddler Everywhere. 3rd-party application ...",
+      "source": "web"
+    },
+    {
+      "title": "Why does importing modules in the documented way result in errors",
+      "url": "https://github.com/sindresorhus/electron-store/issues/298",
+      "date": "2025-10-31",
+      "snippet": "The latest working version is v8.2.0. I had to downgrade this dependency to that version for it to work correctly.",
+      "source": "web"
+    },
+    {
+      "title": "Electron Database - Storage adapters for SQLite, Filesystem and In ...",
+      "url": "https://rxdb.info/electron-database.html",
+      "date": "2026-01-29",
+      "last_updated": "2026-04-01",
+      "snippet": "Harness the database power of SQLite, Filesystem, and in-memory storage in Electron with RxDB. Build fast, offline-first apps that sync in real time.",
+      "source": "web"
+    },
+    {
+      "title": "Electron Desktop App - Polaris IDE - Mintlify",
+      "url": "https://mintlify.com/Jackson57279/polaris/guides/deployment/electron",
+      "date": "2026-03-02",
+      "snippet": "Build and distribute Polaris IDE as a desktop application.",
+      "source": "web"
+    },
+    {
+      "title": "7 Famous Electron App Examples [2026] - Brainhub",
+      "url": "https://brainhub.eu/library/electron-app-examples",
+      "date": "2026-03-05",
+      "last_updated": "2026-03-14",
+      "snippet": "Here are top Electron app examples: Slack, WhatsApp, WebTorrent, WordPress, Ghost, Beaker, Pexels. Discover why they chose to build JavaScript desktop apps.",
+      "source": "web"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 15,
+    "completion_tokens": 276,
+    "total_tokens": 291,
+    "search_context_size": "low",
+    "cost": {
+      "input_tokens_cost": 0.00005,
+      "output_tokens_cost": 0.00414,
+      "request_cost": 0.006,
+      "total_cost": 0.01019
+    }
+  },
+  "cachedAt": "2026-04-03T11:23:48.079Z"
+}

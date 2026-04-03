@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown Reader</title>
+
+<!-- Atkinson Hyperlegible — ADHD-optimized font -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+
+<!-- highlight.js — code blocks (light + dark themes) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+<!-- mermaid (deferred) -->
+<script defer src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+
+<style>
+  :root {
+    --bg: #fafafa;
+    --fg: #1a1a1a;
+    --sidebar-bg: #f0f0f0;
+    --sidebar-w: 280px;
+    --border: #e0e0e0;
+    --accent: #2563eb;
+    --hover: #e8e8e8;
+    --code-bg: #f5f5f5;
+    --heading-color: #111;
+    --link: #2563eb;
+    --muted: #666;
+    --titlebar-h: 28px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1a;
+      --fg: #e0e0e0;
+      --sidebar-bg: #141414;
+      --border: #2a2a2a;
+      --accent: #60a5fa;
+      --hover: #252525;
+      --code-bg: #222;
+      --heading-color: #f0f0f0;
+      --link: #60a5fa;
+      --muted: #999;
+    }
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Atkinson Hyperlegible', sans-serif;
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--fg);
+    background: var(--bg);
+  }
+
+  /* ── Custom Titlebar ── */
+  #titlebar {
+    height: var(--titlebar-h);
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    -webkit-app-region: drag;
+    user-select: none;
+    padding: 0 8px;
+    font-size: 13px;
+    color: var(--muted);
+    z-index: 200;
+  }
+
+  .titlebar-controls {
+    display: flex;
+    -webkit-app-region: no-drag;
+    gap: 0;
+    margin-left: auto;
+  }
+
+  .titlebar-btn {
+    width: 36px;
+    height: var(--titlebar-h);
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-app-region: no-drag;
+    transition: background 0.1s;
+  }
+
+  .titlebar-btn:hover {
+    background: var(--hover);
+    color: var(--fg);
+  }
+
+  .titlebar-btn.close:hover {
+    background: #e81123;
+    color: #fff;
+  }
+
+  /* macOS: hide custom controls, use native traffic lights */
+  .platform-darwin .titlebar-controls { display: none; }
+  .platform-darwin #titlebar { padding-left: 72px; }
+
+  /* ── Layout ── */
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  #main-area {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  #sidebar {
+    width: var(--sidebar-w);
+    min-width: 180px;
+    max-width: 600px;
+    background: var(--sidebar-bg);
+    border-right: none;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: margin-left 0.2s ease, opacity 0.2s ease;
+    position: relative;
+  }
+
+  #sidebar.hidden {
+    margin-left: calc(var(--sidebar-w) * -1);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #sidebar-resize {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 4px;
+    height: 100%;
+    cursor: col-resize;
+    background: var(--border);
+    z-index: 10;
+    transition: background 0.15s;
+  }
+  #sidebar-resize:hover, #sidebar-resize.active {
+    background: var(--accent);
+  }
+
+  #sidebar-header {
+    padding: 12px 16px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+
+  #sidebar-header .sidebar-actions {
+    display: flex;
+    gap: 2px;
+  }
+
+  #sidebar-header button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 16px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    line-height: 1;
+  }
+  #sidebar-header button:hover { background: var(--hover); color: var(--fg); }
+
+  #tree {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+
+  .tree-dir, .tree-file {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--fg);
+    padding: 4px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-radius: 0;
+  }
+  .tree-file { padding-left: calc(16px + var(--depth, 0) * 16px); }
+  .tree-dir {
+    font-weight: 700;
+    padding-left: calc(16px + var(--depth, 0) * 16px);
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .tree-file:hover, .tree-dir:hover { background: var(--hover); }
+  .tree-file.active { background: var(--accent); color: #fff; }
+  .tree-closed { opacity: 0.5; text-decoration: line-through; }
+  .tree-closed.active { opacity: 0.8; }
+
+  .dir-children { display: block; }
+  .dir-children.collapsed { display: none; }
+
+  .tree-dir::before { content: '▾ '; font-size: 11px; }
+  .tree-dir.collapsed::before { content: '▸ '; }
+
+  /* ── Toggle button (when sidebar hidden) ── */
+  #sidebar-toggle {
+    position: fixed;
+    top: calc(var(--titlebar-h) + 12px);
+    left: 12px;
+    z-index: 100;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  #sidebar-toggle:hover { background: var(--hover); color: var(--fg); }
+  #sidebar-toggle.visible { display: flex; }
+
+  /* ── Content ── */
+  #content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 48px 64px 120px;
+    max-width: 100%;
+  }
+  #content:focus { outline: none; }
+
+  #article {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  /* ── Empty / Welcome state ── */
+  #empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  /* ── Recent Folders View ── */
+  #welcome {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 80px 24px;
+  }
+
+  #welcome h1 {
+    font-size: 1.8em;
+    color: var(--heading-color);
+    margin-bottom: 8px;
+  }
+
+  #welcome p {
+    color: var(--muted);
+    margin-bottom: 32px;
+  }
+
+  .welcome-actions {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+
+  .btn-open-folder {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
+    font-weight: 600;
+    transition: opacity 0.15s;
+  }
+  .btn-open-folder:hover { opacity: 0.85; }
+
+  .recent-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 12px;
+  }
+
+  .recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .recent-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.1s, border-color 0.1s;
+  }
+  .recent-item:hover {
+    background: var(--hover);
+    border-color: var(--accent);
+  }
+
+  .recent-item-info {
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .recent-item-name {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--heading-color);
+  }
+
+  .recent-item-path {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .recent-item-date {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: 16px;
+    white-space: nowrap;
+  }
+
+  .recent-item-remove {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    margin-left: 8px;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+  .recent-item:hover .recent-item-remove { opacity: 1; }
+  .recent-item-remove:hover { background: var(--hover); color: var(--fg); }
+
+  /* ── Markdown styles ── */
+  #article h1, #article h2, #article h3,
+  #article h4, #article h5, #article h6 {
+    color: var(--heading-color);
+    margin-top: 1.6em;
+    margin-bottom: 0.4em;
+    line-height: 1.3;
+    cursor: pointer;
+    position: relative;
+  }
+  #article h1 { font-size: 1.8em; margin-top: 0; }
+  #article h2 { font-size: 1.4em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
+  #article h3 { font-size: 1.15em; }
+  #article h4 { font-size: 1.05em; }
+
+  #article .collapsible-heading::after {
+    content: '';
+    display: inline-block;
+    width: 0; height: 0;
+    margin-left: 8px;
+    vertical-align: middle;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid var(--muted);
+    transition: transform 0.15s;
+  }
+  #article .collapsible-heading.collapsed::after { transform: rotate(-90deg); }
+  .heading-section-content.collapsed { display: none; }
+
+  #article p { margin: 0.8em 0; }
+  #article a { color: var(--link); text-decoration: none; }
+  #article a:hover { text-decoration: underline; }
+  #article ul, #article ol { padding-left: 1.8em; margin: 0.6em 0; }
+  #article li { margin: 0.25em 0; }
+  #article li > p { margin: 0.3em 0; }
+
+  #article blockquote {
+    border-left: 3px solid var(--accent);
+    padding: 0.4em 1em;
+    margin: 1em 0;
+    color: var(--muted);
+    background: var(--code-bg);
+    border-radius: 0 6px 6px 0;
+  }
+
+  #article code {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 0.88em;
+    background: var(--code-bg);
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+  }
+
+  #article pre {
+    background: var(--code-bg);
+    padding: 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 1em 0;
+    border: 1px solid var(--border);
+  }
+  #article pre code {
+    background: none;
+    padding: 0;
+    font-size: 0.85em;
+    line-height: 1.5;
+  }
+
+  #article table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1em 0;
+    font-size: 0.95em;
+  }
+  #article th, #article td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+  }
+  #article th { background: var(--code-bg); font-weight: 700; }
+
+  #article img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+    margin: 0.5em 0;
+  }
+
+  #article hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2em 0;
+  }
+
+  .mermaid { text-align: center; margin: 1em 0; }
+
+  #article kbd {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 0.85em;
+    font-family: inherit;
+  }
+
+  #article input[type="checkbox"] {
+    margin-right: 0.4em;
+    pointer-events: none;
+  }
+  #article .task-list-item {
+    list-style: none;
+    margin-left: -1.4em;
+  }
+
+  #article details {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0;
+    margin: 0.5em 0;
+  }
+  #article details summary {
+    padding: 10px 16px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 0.95em;
+    border-radius: 8px;
+  }
+  #article details summary:hover { background: var(--hover); }
+  #article details[open] summary {
+    border-bottom: 1px solid var(--border);
+    border-radius: 8px 8px 0 0;
+  }
+  #article details > *:not(summary) { padding: 0 16px; }
+  #article details > p:last-child { padding-bottom: 12px; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ── Index page ── */
+  .index-section {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin: 0.5em 0 1.5em;
+  }
+
+  .index-card {
+    display: block;
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-decoration: none !important;
+    color: var(--fg) !important;
+    transition: background 0.1s, border-color 0.1s;
+    cursor: pointer;
+  }
+  .index-card:hover { background: var(--hover); border-color: var(--accent); }
+
+  .index-title { font-weight: 700; font-size: 1em; margin-bottom: 2px; color: var(--heading-color); }
+  .index-desc { font-size: 0.88em; color: var(--muted); line-height: 1.5; margin-bottom: 4px; }
+  .index-path {
+    font-size: 0.78em;
+    color: var(--muted);
+    opacity: 0.6;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+
+  /* ── Sidebar Legend ── */
+  #sidebar-legend {
+    border-top: 1px solid var(--border);
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  #legend-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 16px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  #legend-toggle:hover { color: var(--fg); }
+  #legend-toggle .arrow { font-size: 9px; transition: transform 0.15s; }
+  #legend-toggle.open .arrow { transform: rotate(180deg); }
+
+  #legend-content {
+    display: none;
+    padding: 4px 16px 10px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--muted);
+  }
+  #legend-content.open { display: block; }
+
+  #legend-content kbd {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    color: var(--fg);
+    margin-right: 4px;
+  }
+
+
+
+  #sidebar-header span { cursor: pointer; }
+  #sidebar-header span:hover { color: var(--fg); }
+
+  /* ── Frontmatter ── */
+  .frontmatter-section {
+    margin-bottom: 1.2em;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.9em;
+  }
+  .frontmatter-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+    user-select: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-radius: 8px;
+  }
+  .frontmatter-toggle:hover { background: var(--hover); }
+  .frontmatter-toggle .arrow {
+    font-size: 9px;
+    transition: transform 0.15s;
+  }
+  .frontmatter-toggle.open .arrow { transform: rotate(90deg); }
+  .frontmatter-body {
+    display: none;
+    padding: 8px 14px 12px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    line-height: 1.6;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 12px;
+  }
+  .frontmatter-body.open { display: block; }
+  .fm-node { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fm-key { color: var(--accent); font-weight: 600; }
+  .fm-key::after { content: ':'; margin-right: 6px; opacity: 0.4; }
+  .fm-val { color: var(--fg); font-weight: 400; }
+  .fm-null { opacity: 0.3; }
+  .fm-bullet { color: var(--muted); opacity: 0.5; font-size: 10px; }
+
+  /* ── Tabs ── */
+  #content-wrapper {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  #tab-bar {
+    display: none;
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+    user-select: none;
+    height: 32px;
+    align-items: stretch;
+  }
+  #tab-bar.visible { display: flex; }
+
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    border-right: 1px solid var(--border);
+    max-width: 200px;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: background 0.1s;
+  }
+  .tab:hover { background: var(--hover); }
+  .tab.active {
+    color: var(--fg);
+    background: var(--bg);
+    font-weight: 600;
+  }
+  .tab-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tab-close {
+    font-size: 14px;
+    opacity: 0;
+    cursor: pointer;
+    padding: 0 2px;
+    border-radius: 3px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .tab:hover .tab-close { opacity: 0.6; }
+  .tab-close:hover { opacity: 1; background: var(--hover); }
+
+  #panes-container {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .pane {
+    flex: 1;
+    overflow-y: auto;
+    padding: 48px 64px 120px;
+    display: none;
+  }
+  .pane.active { display: block; }
+  .pane:focus { outline: none; }
+  .pane + .pane { border-left: 2px solid var(--accent); }
+
+  .pane .pane-article {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  /* ── Folder Browser ── */
+  #folder-browser {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    display: none;
+    height: 100%;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  #folder-browser h2 {
+    font-size: 1.2em;
+    color: var(--heading-color);
+    margin-bottom: 16px;
+  }
+
+  .browser-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 12px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    color: var(--muted);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .browser-breadcrumb .crumb {
+    cursor: pointer;
+    color: var(--link);
+    flex-shrink: 0;
+  }
+  .browser-breadcrumb .crumb:hover { text-decoration: underline; }
+  .browser-breadcrumb .sep { color: var(--muted); opacity: 0.4; flex-shrink: 0; }
+
+  .browser-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: calc(100vh - 240px);
+    overflow-y: auto;
+  }
+
+  .browser-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--fg);
+    transition: background 0.1s;
+    gap: 10px;
+  }
+  .browser-item:hover { background: var(--hover); }
+  .browser-item-icon { font-size: 16px; flex-shrink: 0; opacity: 0.6; }
+  .browser-item-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .browser-item-select {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 4px 12px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.1s;
+    flex-shrink: 0;
+  }
+  .browser-item:hover .browser-item-select { opacity: 1; }
+  .browser-item-select:hover { opacity: 1; filter: brightness(1.1); }
+
+  .browser-item.parent-dir { color: var(--muted); font-style: italic; }
+
+  .browser-actions {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .browser-select-current {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    font-weight: 600;
+    transition: opacity 0.15s;
+  }
+  .browser-select-current:hover { opacity: 0.85; }
+  .browser-select-current:disabled { opacity: 0.4; cursor: default; }
+
+  .browser-cancel {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .browser-cancel:hover { background: var(--hover); color: var(--fg); }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Zen Titlebar — drag only, minimal controls -->
+  <div id="titlebar">
+    <div class="titlebar-controls">
+      <button class="titlebar-btn" onclick="window.electronAPI.windowMinimize()" title="Minimize">─</button>
+      <button class="titlebar-btn" onclick="window.electronAPI.windowMaximize()" title="Maximize">□</button>
+      <button class="titlebar-btn close" onclick="window.electronAPI.windowClose()" title="Close">✕</button>
+    </div>
+  </div>
+
+  <div id="main-area">
+    <aside id="sidebar" class="hidden">
+      <div id="sidebar-resize"></div>
+      <div id="sidebar-header">
+        <span onclick="showIndex()" title="Back to index">Files</span>
+        <div class="sidebar-actions">
+          <button onclick="openFolderPicker()" title="Open folder (Ctrl+O)">📂</button>
+          <button onclick="toggleSidebar()" title="Hide sidebar (press b)">✕</button>
+        </div>
+      </div>
+      <div id="tree"></div>
+      <div id="sidebar-legend">
+        <div id="legend-toggle" onclick="toggleLegend()">
+          <span>Legend</span>
+          <span class="arrow">▲</span>
+        </div>
+        <div id="legend-content">
+          <div><kbd>b</kbd> toggle sidebar</div>
+          <div><kbd>i</kbd> index</div>
+          <div><kbd>Ctrl O</kbd> browse folders</div>
+          <div><kbd>Ctrl N</kbd> new window</div>
+          <div><kbd>Ctrl +</kbd> zoom in</div>
+          <div><kbd>Ctrl -</kbd> zoom out</div>
+          <div><kbd>Ctrl 0</kbd> reset zoom</div>
+        </div>
+      </div>
+    </aside>
+
+    <button id="sidebar-toggle" onclick="toggleSidebar()" title="Show sidebar (press b)">☰</button>
+
+    <div id="content-wrapper">
+      <div id="tab-bar"></div>
+      <div id="panes-container">
+        <main id="content" class="pane active" tabindex="0">
+          <div id="empty" style="display:none">Loading…</div>
+          <div id="article" class="pane-article" style="display:none"></div>
+          <div id="welcome"></div>
+          <div id="folder-browser"></div>
+        </main>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+
+<script>
+// ─── State ──────────────────────────────────────────────
+let currentFolder = null;
+let currentPath = null;
+let currentRaw = null;
+let sidebarVisible = false;
+
+const api = window.electronAPI;
+
+// ─── Tab state ──────────────────────────────────────────
+let tabs = []; // { id, path, raw, scrollTop, title, locked }
+let activeTabId = null;
+let tabIdCounter = 0;
+let splitMode = false;
+let splitTabId = null; // second tab shown in split
+
+function createTab(filePath, title) {
+  const id = 'tab-' + (++tabIdCounter);
+  const tab = { id, path: filePath || null, raw: null, scrollTop: 0, title: title || 'New Tab', locked: false };
+  tabs.push(tab);
+  return tab;
+}
+
+// Find the best tab to navigate into (prefer active unlocked, then any unlocked)
+function getNavigableTabId() {
+  const active = getActiveTab();
+  if (active && !active.locked) return active.id;
+  const unlocked = tabs.find(t => t.id !== splitTabId && !t.locked);
+  if (unlocked) return unlocked.id;
+  // All locked — create a new tab
+  return null;
+}
+
+function getActiveTab() {
+  return tabs.find(t => t.id === activeTabId) || null;
+}
+
+function renderTabBar() {
+  const bar = document.getElementById('tab-bar');
+  if (tabs.length <= 1 && !splitMode) {
+    bar.classList.remove('visible');
+    return;
+  }
+  bar.classList.add('visible');
+
+  let html = '';
+  for (const tab of tabs) {
+    const isActive = tab.id === activeTabId || tab.id === splitTabId;
+    const cls = isActive ? ' active' : '';
+    html += '<div class="tab' + cls + '" data-tab-id="' + tab.id + '" onclick="switchTab(\'' + tab.id + '\')" oncontextmenu="tabContextMenu(event, \'' + tab.id + '\')">';
+    if (tab.locked) html += '<span style="font-size:10px;margin-right:4px;">🔒</span>';
+    html += '<span class="tab-title">' + esc(tab.title) + '</span>';
+    if (tabs.length > 1) {
+      html += '<span class="tab-close" onclick="event.stopPropagation(); closeTab(\'' + tab.id + '\')">✕</span>';
+    }
+    html += '</div>';
+  }
+  bar.innerHTML = html;
+}
+
+function tabContextMenu(e, tabId) {
+  e.preventDefault();
+  e.stopPropagation();
+  const tab = tabs.find(t => t.id === tabId);
+  if (!tab) return;
+  api.showTabContextMenu({
+    tabId,
+    isLocked: tab.locked,
+    isSplit: splitMode && (splitTabId === tabId || activeTabId === tabId),
+    tabCount: tabs.length,
+  });
+}
+
+function switchTab(tabId) {
+  // Save current tab state
+  const prev = getActiveTab();
+  if (prev) {
+    const pane = document.getElementById('pane-' + prev.id);
+    if (pane) prev.scrollTop = pane.scrollTop;
+  }
+
+  activeTabId = tabId;
+  const tab = getActiveTab();
+  if (tab) {
+    currentPath = tab.path;
+    currentRaw = tab.raw;
+
+    // Highlight in tree
+    document.querySelectorAll('.tree-file.active').forEach(el => el.classList.remove('active'));
+    if (tab.path) {
+      const treeBtn = document.querySelector('.tree-file[data-path="' + tab.path + '"]');
+      if (treeBtn) treeBtn.classList.add('active');
+    }
+  }
+
+  updatePaneVisibility();
+  renderTabBar();
+}
+
+function updatePaneVisibility() {
+  const container = document.getElementById('panes-container');
+  container.querySelectorAll('.pane').forEach(p => {
+    const id = p.id.replace('pane-', '');
+    if (id === activeTabId) {
+      p.classList.add('active');
+      p.style.display = 'block';
+    } else if (splitMode && id === splitTabId) {
+      p.classList.add('active');
+      p.style.display = 'block';
+    } else {
+      p.classList.remove('active');
+      p.style.display = 'none';
+    }
+  });
+}
+
+function openInNewTab(filePath) {
+  if (!currentFolder) return;
+  const parts = filePath.split('/');
+  const name = parts[parts.length - 1].replace(/\.md$/i, '');
+  const tab = createTab(filePath, name);
+  ensurePane(tab.id);
+  activeTabId = tab.id;
+  currentPath = filePath;
+  renderTabBar();
+  updatePaneVisibility();
+  loadContentInTab(tab.id, filePath);
+}
+
+function closeTab(tabId) {
+  if (tabs.length <= 1) return;
+  const idx = tabs.findIndex(t => t.id === tabId);
+  if (idx === -1) return;
+
+  // Remove pane
+  const pane = document.getElementById('pane-' + tabId);
+  if (pane) pane.remove();
+
+  tabs.splice(idx, 1);
+
+  if (splitTabId === tabId) {
+    splitMode = false;
+    splitTabId = null;
+  }
+
+  if (activeTabId === tabId) {
+    const newIdx = Math.min(idx, tabs.length - 1);
+    switchTab(tabs[newIdx].id);
+  } else {
+    renderTabBar();
+  }
+}
+
+function ensurePane(tabId) {
+  if (document.getElementById('pane-' + tabId)) return;
+  const container = document.getElementById('panes-container');
+  const pane = document.createElement('div');
+  pane.id = 'pane-' + tabId;
+  pane.className = 'pane';
+  pane.tabIndex = 0;
+  pane.innerHTML = '<div class="pane-article"></div>';
+  container.appendChild(pane);
+}
+
+async function loadContentInTab(tabId, filePath) {
+  if (!currentFolder) return;
+  const data = await api.getFile(currentFolder, filePath);
+  if (!data) return;
+
+  const tab = tabs.find(t => t.id === tabId);
+  if (tab) {
+    tab.path = filePath;
+    tab.raw = data.raw;
+    tab.title = filePath.split('/').pop().replace(/\.md$/i, '');
+  }
+
+  const pane = document.getElementById('pane-' + tabId);
+  if (!pane) return;
+  const article = pane.querySelector('.pane-article');
+
+  let html = data.html;
+  html = html.replace(/(<img[^>]*\ssrc=")(?!\/|https?:\/\/|data:|file:\/\/)([^"]+)(")/gi, (m, pre, src, post) => {
+    const dir = filePath.substring(0, filePath.lastIndexOf('/') + 1);
+    const imgPath = currentFolder + '/' + dir + src;
+    return pre + 'file://' + imgPath.replace(/\\/g, '/') + post;
+  });
+
+  let fmHtml = '';
+  if (data.frontmatter) {
+    fmHtml = renderFrontmatter(data.frontmatter);
+  }
+
+  article.innerHTML = fmHtml + html;
+
+  // Frontmatter toggle
+  const fmToggle = article.querySelector('.frontmatter-toggle');
+  if (fmToggle) {
+    fmToggle.addEventListener('click', () => {
+      fmToggle.classList.toggle('open');
+      fmToggle.nextElementSibling.classList.toggle('open');
+    });
+  }
+
+  article.querySelectorAll('pre code[class*="language-"]').forEach(el => {
+    if (el.closest('.mermaid') || el.parentElement.classList.contains('mermaid')) return;
+    hljs.highlightElement(el);
+  });
+
+  renderMermaid(article);
+  setupCollapsibleHeadings(article);
+  setupArticleLinks(article, filePath, tabId);
+
+  if (activeTabId === tabId) {
+    currentPath = filePath;
+    currentRaw = data.raw;
+  }
+
+  renderTabBar();
+  pane.scrollTop = 0;
+}
+
+function setupArticleLinks(article, filePath, tabId) {
+  const mdLinks = article.querySelectorAll('a[href]');
+  for (const link of mdLinks) {
+    const href = link.getAttribute('href');
+    if (href && !href.startsWith('http') && !href.startsWith('#') && (href.endsWith('.md') || !href.includes('.'))) {
+      const dir = filePath.substring(0, filePath.lastIndexOf('/') + 1);
+      let target = href;
+      if (!href.endsWith('.md')) target += '.md';
+      target = dir + target;
+      const parts = target.split('/');
+      const resolved = [];
+      for (const p of parts) {
+        if (p === '..') resolved.pop();
+        else if (p !== '.' && p !== '') resolved.push(p);
+      }
+      const resolvedPath = resolved.join('/');
+
+      // Async check — disable broken links
+      (async () => {
+        const exists = await api.fileExists(currentFolder, resolvedPath);
+        if (!exists) {
+          link.style.color = 'var(--muted)';
+          link.style.opacity = '0.5';
+          link.style.cursor = 'default';
+          link.style.textDecoration = 'line-through';
+          link.title = 'File not found: ' + resolvedPath;
+          link.addEventListener('click', (e) => e.preventDefault());
+        } else {
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            // If this tab is locked, navigate in an unlocked tab
+            const tab = tabs.find(t => t.id === tabId);
+            let targetTabId = tabId;
+            if (tab && tab.locked) {
+              targetTabId = getNavigableTabId();
+              if (!targetTabId) {
+                // All locked — open new tab
+                const newTab = createTab(resolvedPath, resolvedPath.split('/').pop().replace(/\.md$/i, ''));
+                targetTabId = newTab.id;
+                activeTabId = newTab.id;
+                ensurePane(newTab.id);
+                updatePaneVisibility();
+              }
+            }
+            loadContentInTab(targetTabId, resolvedPath);
+            document.querySelectorAll('.tree-file.active').forEach(el => el.classList.remove('active'));
+            const treeBtn = document.querySelector('.tree-file[data-path="' + resolvedPath + '"]');
+            if (treeBtn) treeBtn.classList.add('active');
+            if (activeTabId === targetTabId) currentPath = resolvedPath;
+            renderTabBar();
+          });
+
+          // Right-click → open in new tab
+          link.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            api.showContentContextMenu({
+              hasSelection: false,
+              selectedText: '',
+              relativePath: resolvedPath,
+              fullPath: getFullPath(resolvedPath),
+              lineRef: '1',
+            });
+          });
+        }
+      })();
+    }
+  }
+}
+
+function getFullPath(relPath) {
+  if (!currentFolder || !relPath) return '';
+  const sep = currentFolder.includes('\\') ? '\\' : '/';
+  return currentFolder + sep + relPath.replace(/[/\\]/g, sep);
+}
+
+// ─── Platform detection & titlebar setup ────────────────
+(async () => {
+  const platform = await api.getPlatform();
+  document.body.classList.add('platform-' + platform);
+
+  // macOS: use native titlebar style (hiddenInset)
+  // The main process handles this, but we hide our custom controls via CSS
+})();
+
+// ─── Menu trigger ───────────────────────────────────────
+api.onTriggerOpenFolder(() => openFolderPicker());
+
+// ─── Sidebar toggle ────────────────────────────────────
+function toggleSidebar() {
+  sidebarVisible = !sidebarVisible;
+  document.getElementById('sidebar').classList.toggle('hidden', !sidebarVisible);
+  document.getElementById('sidebar-toggle').classList.toggle('visible', !sidebarVisible);
+}
+
+// ─── Folder picker (custom in-app browser) ────────────
+async function openFolderPicker() {
+  await showFolderBrowser();
+}
+
+let browserCurrentDir = null;
+
+async function showFolderBrowser() {
+  const browser = document.getElementById('folder-browser');
+  const article = document.getElementById('article');
+  const empty = document.getElementById('empty');
+  const welcome = document.getElementById('welcome');
+  const content = document.getElementById('content');
+
+  article.style.display = 'none';
+  empty.style.display = 'none';
+  welcome.style.display = 'none';
+  browser.style.display = 'block';
+  content.style.overflow = 'hidden';
+
+  if (!browserCurrentDir) {
+    browserCurrentDir = await api.browseGetHome();
+  }
+
+  await renderFolderBrowser(browserCurrentDir);
+}
+
+async function renderFolderBrowser(dirPath) {
+  browserCurrentDir = dirPath;
+  const browser = document.getElementById('folder-browser');
+  const data = await api.browseListDir(dirPath);
+
+  // Breadcrumb
+  const isWindows = dirPath.includes('\\');
+  const sep = isWindows ? '\\' : '/';
+  const parts = dirPath.split(/[/\\]/).filter(Boolean);
+  let crumbHtml = '<div class="browser-breadcrumb">';
+  if (!isWindows) {
+    crumbHtml += '<span class="crumb" onclick="navigateBrowser(\'/\')">/ </span>';
+  }
+  for (let i = 0; i < parts.length; i++) {
+    const p = isWindows ? parts.slice(0, i + 1).join('\\') : '/' + parts.slice(0, i + 1).join('/');
+    if (i > 0) crumbHtml += '<span class="sep"> / </span>';
+    crumbHtml += '<span class="crumb" onclick="navigateBrowser(\'' + escJs(p) + '\')">' + esc(parts[i]) + '</span>';
+  }
+  crumbHtml += '</div>';
+
+  // Actions
+  let actionsHtml = '<div class="browser-actions">';
+  actionsHtml += '<button class="browser-select-current" onclick="selectBrowserFolder(\'' + escJs(dirPath) + '\')">Open this folder</button>';
+  if (currentFolder || true) {
+    actionsHtml += '<button class="browser-cancel" onclick="closeFolderBrowser()">Cancel</button>';
+  }
+  actionsHtml += '</div>';
+
+  // Directory list
+  let listHtml = '<div class="browser-list">';
+
+  // Parent dir
+  if (data.parent !== dirPath) {
+    listHtml += '<div class="browser-item parent-dir" onclick="navigateBrowser(\'' + escJs(data.parent) + '\')">';
+    listHtml += '<span class="browser-item-icon">↩</span>';
+    listHtml += '<span class="browser-item-name">..</span>';
+    listHtml += '</div>';
+  }
+
+  for (const dir of data.dirs) {
+    listHtml += '<div class="browser-item" onclick="navigateBrowser(\'' + escJs(dir.path) + '\')">';
+    listHtml += '<span class="browser-item-icon">📁</span>';
+    listHtml += '<span class="browser-item-name">' + esc(dir.name) + '</span>';
+    listHtml += '<button class="browser-item-select" onclick="event.stopPropagation(); selectBrowserFolder(\'' + escJs(dir.path) + '\')">Open</button>';
+    listHtml += '</div>';
+  }
+
+  if (data.dirs.length === 0) {
+    listHtml += '<div style="padding:16px;color:var(--muted);font-size:14px;">No subfolders</div>';
+  }
+
+  listHtml += '</div>';
+
+  browser.innerHTML = '<h2>📂 Browse Folders</h2>' + crumbHtml + actionsHtml + listHtml;
+}
+
+function navigateBrowser(dirPath) {
+  renderFolderBrowser(dirPath);
+}
+
+async function selectBrowserFolder(folderPath) {
+  document.getElementById('folder-browser').style.display = 'none';
+  document.getElementById('content').style.overflow = '';
+  await loadFolder(folderPath);
+}
+
+function closeFolderBrowser() {
+  document.getElementById('folder-browser').style.display = 'none';
+  document.getElementById('content').style.overflow = '';
+  if (currentFolder) {
+    if (currentPath) {
+      document.getElementById('article').style.display = 'block';
+    } else {
+      loadIndex();
+    }
+  } else {
+    showWelcome();
+  }
+}
+
+async function loadFolder(folder) {
+  currentFolder = folder;
+  currentPath = null;
+
+  // Reset tabs
+  tabs = [];
+  activeTabId = null;
+  splitMode = false;
+  splitTabId = null;
+  tabIdCounter = 0;
+
+  // Reset panes — keep just one default pane
+  const container = document.getElementById('panes-container');
+  container.innerHTML = '<main id="content" class="pane active" tabindex="0"><div id="empty" style="display:none">Loading…</div><div id="article" class="pane-article" style="display:none"></div><div id="welcome" style="display:none"></div><div id="folder-browser" style="display:none"></div></main>';
+
+  renderTabBar();
+
+  // Show sidebar
+  if (!sidebarVisible) toggleSidebar();
+
+  // Save to recent
+  await api.addRecentFolder(folder);
+
+  // Start watching
+  await api.watchFolder(folder);
+
+  // Load tree and index
+  await loadTree();
+  await loadIndex();
+}
+
+// ─── Recent folders view ───────────────────────────────
+async function showWelcome() {
+  const welcome = document.getElementById('welcome');
+  const article = document.getElementById('article');
+  const empty = document.getElementById('empty');
+
+  article.style.display = 'none';
+  empty.style.display = 'none';
+  welcome.style.display = 'block';
+
+  const recent = await api.getRecentFolders();
+
+  let html = '<h1>📖 Markdown Reader</h1>';
+  html += '<p>Open a folder to start reading markdown files.</p>';
+  html += '<div class="welcome-actions">';
+  html += '<button class="btn-open-folder" onclick="openFolderPicker()">📂 Open Folder</button>';
+  html += '</div>';
+
+  if (recent.length > 0) {
+    html += '<div class="recent-header">Recent Folders</div>';
+    html += '<div class="recent-list">';
+    for (const item of recent) {
+      const date = new Date(item.lastOpened);
+      const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      html += '<div class="recent-item" data-path="' + esc(item.path) + '" onclick="loadFolder(\'' + escJs(item.path) + '\')">';
+      html += '<div class="recent-item-info">';
+      html += '<div class="recent-item-name">' + esc(item.name) + '</div>';
+      html += '<div class="recent-item-path">' + esc(item.path) + '</div>';
+      html += '</div>';
+      html += '<div class="recent-item-date">' + esc(dateStr) + '</div>';
+      html += '<button class="recent-item-remove" onclick="event.stopPropagation(); removeRecent(\'' + escJs(item.path) + '\')" title="Remove">✕</button>';
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+
+  welcome.innerHTML = html;
+}
+
+async function removeRecent(folderPath) {
+  await api.removeRecentFolder(folderPath);
+  await showWelcome();
+}
+
+// ─── Tree rendering ────────────────────────────────────
+const STORAGE_KEY = 'md-reader-tree-state';
+
+function getDirPath(dirEl) { return dirEl.dataset.dirPath || null; }
+
+function saveTreeState() {
+  const collapsed = [];
+  document.querySelectorAll('.tree-dir.collapsed').forEach(el => {
+    const dp = getDirPath(el);
+    if (dp) collapsed.push(dp);
+  });
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(collapsed)); } catch {}
+}
+
+function getSavedTreeState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? new Set(JSON.parse(raw)) : new Set();
+  } catch { return new Set(); }
+}
+
+async function loadTree(changedPath) {
+  if (!currentFolder) return;
+
+  const collapsedDirs = new Set();
+  document.querySelectorAll('.tree-dir.collapsed').forEach(el => {
+    const dp = getDirPath(el);
+    if (dp) collapsedDirs.add(dp);
+  });
+  if (collapsedDirs.size === 0) {
+    getSavedTreeState().forEach(d => collapsedDirs.add(d));
+  }
+
+  const tree = await api.getTree(currentFolder);
+  document.getElementById('tree').innerHTML = renderTree(tree, 0);
+
+  if (collapsedDirs.size > 0) {
+    document.querySelectorAll('.tree-dir').forEach(el => {
+      const dp = getDirPath(el);
+      if (dp && collapsedDirs.has(dp)) {
+        el.classList.add('collapsed');
+        const children = el.nextElementSibling;
+        if (children) children.classList.add('collapsed');
+      }
+    });
+  }
+
+  saveTreeState();
+
+  if (currentPath) {
+    const activeBtn = document.querySelector('.tree-file[data-path="' + currentPath + '"]');
+    if (activeBtn) activeBtn.classList.add('active');
+  }
+
+  if (changedPath) {
+    const changedBtn = document.querySelector('.tree-file[data-path="' + changedPath + '"]');
+    if (changedBtn) {
+      let parent = changedBtn.parentElement;
+      while (parent && parent.id !== 'tree') {
+        if (parent.classList.contains('dir-children') && parent.classList.contains('collapsed')) {
+          parent.classList.remove('collapsed');
+          const dirBtn = parent.previousElementSibling;
+          if (dirBtn) dirBtn.classList.remove('collapsed');
+        }
+        parent = parent.parentElement;
+      }
+      changedBtn.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+}
+
+function renderTree(nodes, depth) {
+  let html = '';
+  for (const node of nodes) {
+    if (node.type === 'dir') {
+      const dirClosedClass = node.closed ? ' tree-closed' : '';
+      html += '<button class="tree-dir' + dirClosedClass + '" style="--depth:' + depth + '" data-dir-path="' + esc(node.path) + '" onclick="toggleDir(this)" oncontextmenu="treeContextMenu(event, \'' + escJs(node.path) + '\')">' + esc(node.name) + '</button>';
+      html += '<div class="dir-children">' + renderTree(node.children || [], depth + 1) + '</div>';
+    } else {
+      const closedClass = node.closed ? ' tree-closed' : '';
+      html += '<button class="tree-file' + closedClass + '" style="--depth:' + depth + '" data-path="' + esc(node.path) + '" onclick="openFile(this)" oncontextmenu="treeContextMenu(event, \'' + escJs(node.path) + '\')">' + esc(node.name) + '</button>';
+    }
+  }
+  return html;
+}
+
+function renderFmTree(obj, depth) {
+  depth = depth || 0;
+  let html = '';
+  const indent = depth * 16;
+
+  if (Array.isArray(obj)) {
+    for (let i = 0; i < obj.length; i++) {
+      const item = obj[i];
+      if (typeof item === 'object' && item !== null) {
+        // Put bullet on the same line as the first key
+        const entries = Object.entries(item);
+        if (entries.length > 0) {
+          const [firstKey, firstVal] = entries[0];
+          if (firstVal === null || firstVal === undefined) {
+            html += '<div class="fm-node" style="padding-left:' + indent + 'px"><span class="fm-bullet">•</span> <span class="fm-key">' + esc(firstKey) + '</span> <span class="fm-null">—</span></div>';
+          } else if (typeof firstVal === 'object') {
+            html += '<div class="fm-node" style="padding-left:' + indent + 'px"><span class="fm-bullet">•</span> <span class="fm-key">' + esc(firstKey) + '</span></div>';
+            html += renderFmTree(firstVal, depth + 2);
+          } else {
+            html += '<div class="fm-node" style="padding-left:' + indent + 'px"><span class="fm-bullet">•</span> <span class="fm-key">' + esc(firstKey) + '</span> <span class="fm-val">' + esc(String(firstVal)) + '</span></div>';
+          }
+          // Render remaining keys at depth+1
+          for (let j = 1; j < entries.length; j++) {
+            const [k, v] = entries[j];
+            const childIndent = indent + 16;
+            if (v === null || v === undefined) {
+              html += '<div class="fm-node" style="padding-left:' + childIndent + 'px"><span class="fm-key">' + esc(k) + '</span> <span class="fm-null">—</span></div>';
+            } else if (typeof v === 'object') {
+              html += '<div class="fm-node" style="padding-left:' + childIndent + 'px"><span class="fm-key">' + esc(k) + '</span></div>';
+              html += renderFmTree(v, depth + 2);
+            } else {
+              html += '<div class="fm-node" style="padding-left:' + childIndent + 'px"><span class="fm-key">' + esc(k) + '</span> <span class="fm-val">' + esc(String(v)) + '</span></div>';
+            }
+          }
+        }
+      } else {
+        html += '<div class="fm-node" style="padding-left:' + indent + 'px"><span class="fm-bullet">•</span> <span class="fm-val">' + esc(String(item)) + '</span></div>';
+      }
+    }
+    return html;
+  }
+
+  if (typeof obj === 'object' && obj !== null) {
+    for (const [key, val] of Object.entries(obj)) {
+      if (val === null || val === undefined) {
+        html += '<div class="fm-node" style="padding-left:' + indent + 'px"><span class="fm-key">' + esc(key) + '</span> <span class="fm-null">—</span></div>';
+      } else if (typeof val === 'object') {
+        html += '<div class="fm-node" style="padding-left:' + indent + 'px"><span class="fm-key">' + esc(key) + '</span></div>';
+        html += renderFmTree(val, depth + 1);
+      } else {
+        html += '<div class="fm-node" style="padding-left:' + indent + 'px"><span class="fm-key">' + esc(key) + '</span> <span class="fm-val">' + esc(String(val)) + '</span></div>';
+      }
+    }
+    return html;
+  }
+
+  html += '<div class="fm-node" style="padding-left:' + indent + 'px"><span class="fm-val">' + esc(String(obj)) + '</span></div>';
+  return html;
+}
+
+function renderFrontmatter(fm) {
+  const tree = renderFmTree(fm, 0);
+  return '<div class="frontmatter-section">' +
+    '<div class="frontmatter-toggle"><span class="arrow">▸</span> Metadata</div>' +
+    '<div class="frontmatter-body">' + tree + '</div>' +
+    '</div>';
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function escJs(s) {
+  return s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function toggleDir(btn) {
+  btn.classList.toggle('collapsed');
+  const children = btn.nextElementSibling;
+  if (children) children.classList.toggle('collapsed');
+  saveTreeState();
+}
+
+// ─── Open file ─────────────────────────────────────────
+async function openFile(btn, skipHistory) {
+  const filePath = btn.dataset.path;
+  if (!filePath) return;
+
+  document.querySelectorAll('.tree-file.active').forEach(el => el.classList.remove('active'));
+  btn.classList.add('active');
+
+  // Hide welcome/browser
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.style.display = 'none';
+  const browser = document.getElementById('folder-browser');
+  if (browser) browser.style.display = 'none';
+
+  // Find navigable tab (unlocked)
+  let tabId = getNavigableTabId();
+  if (!tabId) {
+    // All tabs locked — open new tab
+    const tab = createTab(filePath, filePath.split('/').pop().replace(/\.md$/i, ''));
+    tabId = tab.id;
+    activeTabId = tab.id;
+  } else if (!getActiveTab()) {
+    // No tab yet — create first one
+    const tab = createTab(filePath, filePath.split('/').pop().replace(/\.md$/i, ''));
+    tabId = tab.id;
+    activeTabId = tab.id;
+    const defaultPane = document.getElementById('content');
+    if (defaultPane) defaultPane.id = 'pane-' + tab.id;
+  } else {
+    // Navigate in the unlocked tab
+    if (tabId !== activeTabId && !(splitMode && tabId === splitTabId)) {
+      activeTabId = tabId;
+    }
+  }
+
+  currentPath = filePath;
+  ensurePane(tabId);
+  updatePaneVisibility();
+  await loadContentInTab(tabId, filePath);
+}
+
+async function loadContent(filePath, preserveScroll) {
+  // Delegate to tab system — find navigable tab
+  let tabId = getNavigableTabId();
+  if (!tabId) {
+    const tab = createTab(filePath, filePath.split('/').pop().replace(/\.md$/i, ''));
+    tabId = tab.id;
+    activeTabId = tab.id;
+  }
+  ensurePane(tabId);
+  updatePaneVisibility();
+  await loadContentInTab(tabId, filePath);
+}
+
+// ─── Mermaid ───────────────────────────────────────────
+let mermaidReady = false;
+function initMermaid() {
+  if (mermaidReady) return;
+  if (typeof mermaid === 'undefined') return;
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default',
+    securityLevel: 'loose',
+  });
+  mermaidReady = true;
+}
+
+async function renderMermaid(container) {
+  initMermaid();
+  if (typeof mermaid === 'undefined') return;
+  const blocks = container.querySelectorAll('pre code.language-mermaid');
+  for (let i = 0; i < blocks.length; i++) {
+    const code = blocks[i].textContent;
+    const pre = blocks[i].closest('pre');
+    try {
+      const id = 'mermaid-' + Date.now() + '-' + i;
+      const { svg } = await mermaid.render(id, code);
+      const div = document.createElement('div');
+      div.className = 'mermaid';
+      div.innerHTML = svg;
+      pre.replaceWith(div);
+    } catch (e) {
+      console.warn('Mermaid render failed:', e);
+    }
+  }
+}
+
+// ─── Collapsible headings ──────────────────────────────
+function setupCollapsibleHeadings(container) {
+  const headings = container.querySelectorAll('h1, h2, h3, h4, h5, h6');
+  headings.forEach(heading => {
+    heading.classList.add('collapsible-heading');
+    heading.addEventListener('click', () => toggleHeadingSection(heading));
+  });
+}
+
+function toggleHeadingSection(heading) {
+  const level = parseInt(heading.tagName[1]);
+  heading.classList.toggle('collapsed');
+  let el = heading.nextElementSibling;
+  while (el) {
+    if (/^H[1-6]$/.test(el.tagName) && parseInt(el.tagName[1]) <= level) break;
+    el.style.display = heading.classList.contains('collapsed') ? 'none' : '';
+    el = el.nextElementSibling;
+  }
+}
+
+// ─── File change listener (replaces SSE) ───────────────
+api.onFileChanged((msg) => {
+  if (!currentFolder) return;
+  if (msg.type === 'tree') {
+    loadTree(msg.path);
+    if (!currentPath) loadIndex();
+  }
+  if (msg.type === 'change' && !currentPath) {
+    loadIndex();
+  }
+  if (msg.type === 'change') {
+    const changed = msg.path.replace(/\\\\/g, '/');
+    // Reload any tab that has this file open
+    for (const tab of tabs) {
+      if (tab.path && tab.path.replace(/\\\\/g, '/') === changed) {
+        loadContentInTab(tab.id, tab.path);
+      }
+    }
+  }
+});
+
+// ─── Zoom ──────────────────────────────────────────────
+let currentZoom = 1.0;
+
+async function initZoom() {
+  currentZoom = await api.getZoomLevel();
+  applyZoom();
+}
+
+function applyZoom() {
+  document.getElementById('main-area').style.zoom = currentZoom;
+}
+
+function zoomIn() {
+  currentZoom = Math.min(currentZoom + 0.1, 3.0);
+  applyZoom();
+  api.setZoomLevel(currentZoom);
+}
+
+function zoomOut() {
+  currentZoom = Math.max(currentZoom - 0.1, 0.5);
+  applyZoom();
+  api.setZoomLevel(currentZoom);
+}
+
+function zoomReset() {
+  currentZoom = 1.0;
+  applyZoom();
+  api.setZoomLevel(currentZoom);
+}
+
+initZoom();
+
+// ─── Legend toggle ──────────────────────────────────────
+function toggleLegend() {
+  document.getElementById('legend-toggle').classList.toggle('open');
+  document.getElementById('legend-content').classList.toggle('open');
+}
+
+// ─── Tree context menu ─────────────────────────────────
+function treeContextMenu(e, relativePath) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (!currentFolder) return;
+  const sep = currentFolder.includes('\\') ? '\\' : '/';
+  const fullPath = currentFolder + sep + relativePath.replace(/[/\\]/g, sep);
+  api.showTreeContextMenu({ relativePath, fullPath, isFile: relativePath.endsWith('.md') });
+}
+
+api.onContextMenuAction((data) => {
+  if (data.action === 'copy' && data.text) {
+    navigator.clipboard.writeText(data.text).catch(err => console.error('Copy failed:', err));
+  }
+  if (data.action === 'open-new-tab' && data.text) {
+    openInNewTab(data.text);
+  }
+  if (data.action === 'toggle-lock' && data.text) {
+    const tab = tabs.find(t => t.id === data.text);
+    if (tab) {
+      tab.locked = !tab.locked;
+      renderTabBar();
+    }
+  }
+  if (data.action === 'toggle-split' && data.text) {
+    if (splitMode) {
+      splitMode = false;
+      splitTabId = null;
+    } else if (tabs.length >= 2) {
+      splitMode = true;
+      splitTabId = data.text;
+      // Make the other tab active
+      if (activeTabId === data.text) {
+        activeTabId = tabs.find(t => t.id !== data.text)?.id || activeTabId;
+      }
+    }
+    updatePaneVisibility();
+    renderTabBar();
+  }
+  if (data.action === 'close-tab' && data.text) {
+    closeTab(data.text);
+  }
+});
+
+// ─── Sidebar resize ────────────────────────────────────
+(function() {
+  const handle = document.getElementById('sidebar-resize');
+  const sidebar = document.getElementById('sidebar');
+  let isResizing = false;
+
+  // Load saved width
+  try {
+    const savedWidth = localStorage.getItem('md-reader-sidebar-w');
+    if (savedWidth) {
+      const w = parseInt(savedWidth, 10);
+      if (w >= 180 && w <= 600) {
+        sidebar.style.width = w + 'px';
+        document.documentElement.style.setProperty('--sidebar-w', w + 'px');
+      }
+    }
+  } catch {}
+
+  handle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    isResizing = true;
+    handle.classList.add('active');
+    sidebar.style.transition = 'none';
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!isResizing) return;
+    const mainArea = document.getElementById('main-area');
+    const rect = mainArea.getBoundingClientRect();
+    let w = (e.clientX - rect.left) / currentZoom;
+    w = Math.max(180, Math.min(600, w));
+    sidebar.style.width = w + 'px';
+    document.documentElement.style.setProperty('--sidebar-w', w + 'px');
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (!isResizing) return;
+    isResizing = false;
+    handle.classList.remove('active');
+    sidebar.style.transition = '';
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+    // Save
+    const w = parseInt(sidebar.style.width, 10);
+    try { localStorage.setItem('md-reader-sidebar-w', '' + w); } catch {}
+  });
+})();
+
+// ─── Keyboard shortcuts ────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+  // Zoom: Ctrl/Cmd + / - / 0
+  if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+    e.preventDefault();
+    zoomIn();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+    e.preventDefault();
+    zoomOut();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+    e.preventDefault();
+    zoomReset();
+    return;
+  }
+
+  if (e.key === 'b' && !e.ctrlKey && !e.metaKey) {
+    if (currentFolder) toggleSidebar();
+  }
+  if (e.key === 'i' && !e.ctrlKey && !e.metaKey) {
+    if (currentFolder) showIndex();
+  }
+  // Escape closes folder browser
+  if (e.key === 'Escape') {
+    const browser = document.getElementById('folder-browser');
+    if (browser.style.display === 'block') {
+      closeFolderBrowser();
+    }
+  }
+});
+
+// ─── Index page ────────────────────────────────────────
+async function loadIndex() {
+  if (!currentFolder) return;
+
+  const sections = await api.getIndex(currentFolder);
+  const article = document.querySelector('#content .pane-article') || document.querySelector('.pane-article');
+  const empty = document.getElementById('empty');
+  const welcome = document.getElementById('welcome');
+
+  if (currentPath) return;
+
+  let html = '<h1>📖 Index</h1>';
+  for (const section of sections) {
+    const sectionName = section.section === 'Root' ? 'Documents' : section.section.split('/').join(' / ');
+    html += '<h2>' + esc(sectionName) + '</h2>';
+    html += '<div class="index-section">';
+    for (const file of section.files) {
+      html += '<a class="index-card" href="#" data-path="' + esc(file.path) + '">';
+      html += '<div class="index-title">' + esc(file.title) + '</div>';
+      if (file.description) {
+        html += '<div class="index-desc">' + esc(file.description) + '</div>';
+      }
+      html += '<div class="index-path">' + esc(file.path.replace(/\.md$/i, '')) + '</div>';
+      html += '</a>';
+    }
+    html += '</div>';
+  }
+
+  welcome.style.display = 'none';
+  empty.style.display = 'none';
+  article.style.display = 'block';
+  article.innerHTML = html;
+
+  article.querySelectorAll('.index-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      e.preventDefault();
+      const filePath = card.dataset.path;
+      const treeBtn = document.querySelector('.tree-file[data-path="' + filePath + '"]');
+      if (treeBtn) {
+        openFile(treeBtn);
+      } else {
+        currentPath = filePath;
+        loadContent(filePath);
+      }
+    });
+  });
+
+  setupCollapsibleHeadings(article);
+}
+
+function showIndex() {
+  if (!currentFolder) return;
+  currentPath = null;
+  document.querySelectorAll('.tree-file.active').forEach(el => el.classList.remove('active'));
+  const article = document.querySelector('#content .pane-article') || document.querySelector('.pane-article');
+  if (article) article.style.display = 'none';
+  const empty = document.getElementById('empty');
+  if (empty) empty.style.display = 'none';
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.style.display = 'none';
+  history.pushState(null, '', window.location.pathname);
+  loadIndex();
+}
+
+// ─── Copy helpers ───────────────────────────────────────
+function stripMarkdownFormatting(s) {
+  // Strip bold, italic, code, links, images, heading markers
+  return s
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')   // images
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')     // links
+    .replace(/[*_]{1,3}([^*_]+)[*_]{1,3}/g, '$1') // bold/italic
+    .replace(/`([^`]+)`/g, '$1')                  // inline code
+    .replace(/^#{1,6}\s+/gm, '')                  // heading markers
+    .replace(/^\s*[-*+]\s+/gm, '')                // list markers
+    .replace(/^\s*\d+\.\s+/gm, '')                // ordered list markers
+    .replace(/\\\\/g, '')                          // escaped chars
+    .trim();
+}
+
+function findLineInRaw(searchText, lines, startFrom) {
+  startFrom = startFrom || 0;
+  const cleaned = searchText.trim();
+  if (!cleaned) return 0;
+
+  // Try exact include first
+  for (let i = startFrom; i < lines.length; i++) {
+    if (lines[i].includes(cleaned)) return i + 1;
+  }
+  // Try matching stripped markdown
+  for (let i = startFrom; i < lines.length; i++) {
+    const stripped = stripMarkdownFormatting(lines[i]);
+    if (stripped.includes(cleaned)) return i + 1;
+  }
+  // Try first 20 chars as fuzzy match
+  if (cleaned.length > 8) {
+    const snippet = cleaned.substring(0, 20);
+    for (let i = startFrom; i < lines.length; i++) {
+      const stripped = stripMarkdownFormatting(lines[i]);
+      if (stripped.includes(snippet) || lines[i].includes(snippet)) return i + 1;
+    }
+  }
+  return 0;
+}
+
+function getSelectionLineRef() {
+  if (!currentRaw) return '1';
+  const sel = window.getSelection();
+  const text = sel.toString().trim();
+  if (!text) return '1';
+
+  const lines = currentRaw.split('\n');
+  const selectedLines = text.split('\n').filter(l => l.trim());
+  const firstLine = selectedLines[0].trim();
+
+  const startLine = findLineInRaw(firstLine, lines, 0);
+  let endLine = startLine;
+
+  if (startLine > 0 && selectedLines.length > 1) {
+    const lastLine = selectedLines[selectedLines.length - 1].trim();
+    const found = findLineInRaw(lastLine, lines, startLine - 1);
+    if (found > 0) endLine = found;
+  }
+
+  return startLine > 0 ? (startLine === endLine ? '' + startLine : startLine + '-' + endLine) : '1';
+}
+
+function getFullPathForCurrent() {
+  return getFullPath(currentPath);
+}
+
+// ─── Ctrl+C → copy relative reference ──────────────────
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
+    const sel = window.getSelection();
+    const text = sel.toString().trim();
+    const article = document.getElementById('article');
+    if (text && currentPath && currentRaw && article.contains(sel.anchorNode)) {
+      e.preventDefault();
+      const lineRef = getSelectionLineRef();
+      const bt = '`';
+      const fence = bt + bt + bt;
+      const ref = bt + currentPath + ':' + lineRef + bt + '\n' + fence + 'md\n' + text + '\n' + fence;
+      navigator.clipboard.writeText(ref).catch(err => console.error('Copy failed:', err));
+    }
+    // else: let default copy happen (outside article, or no file open)
+  }
+});
+
+// ─── Content area right-click context menu ──────────────
+document.getElementById('article').addEventListener('contextmenu', (e) => {
+  if (!currentPath || !currentRaw) return;
+  e.preventDefault();
+
+  const sel = window.getSelection();
+  const text = sel.toString().trim();
+  const lineRef = text ? getSelectionLineRef() : '1';
+
+  api.showContentContextMenu({
+    hasSelection: !!text,
+    selectedText: text,
+    relativePath: currentPath,
+    fullPath: getFullPathForCurrent(),
+    lineRef: lineRef,
+  });
+});
+
+// ─── Browser history ─────────────────────────────────────
+window.addEventListener('popstate', (e) => {
+  if (e.state && e.state.path) {
+    currentPath = e.state.path;
+    loadContent(e.state.path);
+    document.querySelectorAll('.tree-file.active').forEach(el => el.classList.remove('active'));
+    const treeBtn = document.querySelector('.tree-file[data-path="' + e.state.path + '"]');
+    if (treeBtn) treeBtn.classList.add('active');
+  } else if (currentFolder) {
+    currentPath = null;
+    document.querySelectorAll('.tree-file.active').forEach(el => el.classList.remove('active'));
+    loadIndex();
+  }
+});
+
+// ─── Init ──────────────────────────────────────────────
+showWelcome();
+</script>
+
+</body>
+</html>

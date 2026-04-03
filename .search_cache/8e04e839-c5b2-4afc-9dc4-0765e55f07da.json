@@ -1,0 +1,93 @@
+{
+  "id": "8e04e839-c5b2-4afc-9dc4-0765e55f07da",
+  "query": "Electron latest stable version 2026",
+  "effort": "ask",
+  "recency": "month",
+  "model": "sonar",
+  "answer": "**The latest stable version of Electron is 41.1.1.**[2][3]\n\nThis is confirmed by FileHorse, listing **Electron 41.1.1 (64-bit)** as the latest on March 25, 2026, with release notes on GitHub for v41.1.1 addressing a crash fix in contentTracing.getTraceBufferUsage()[3]. endoflife.date reports the most recent patch for major version 41 as **41.1.0** on March 27, 2026, noting that only the latest minor release per major version is supported, with version 41 (Chromium M146, Node 24) released March 10, 2026, and supported until August 25, 2026[1]. Electron maintains the latest **three stable major versions** (41, 40, 39), with new majors every 8 weeks[1]. Older mentions like 41.0.2[8] or 39.x[5] predate this.",
+  "citations": [
+    "https://endoflife.date/electron",
+    "https://www.filehorse.com/download-electron/",
+    "https://github.com/electron/electron/releases/",
+    "https://dailies.rstudio.com/rstudio/globemaster-allium/electron-pro/noble-amd64-xcopy/2026-04-0-daily-451-pro6/",
+    "https://forum.cursor.com/t/requests-extremely-slow-stuck-mass-wasted-calls/156325",
+    "https://docs.vdo.ninja/updates/updates-electron-capture-app",
+    "https://electronjs.org/blog/tags/internals",
+    "https://github.com/electron/electron/issues/50249"
+  ],
+  "search_results": [
+    {
+      "title": "Electron | endoflife.date",
+      "url": "https://endoflife.date/electron",
+      "date": "2026-03-28",
+      "last_updated": "2026-04-02",
+      "snippet": "A new major stable version is released every 8 weeks. All supported releases get fixes that were previously merged to main backported, though this may be on a ...",
+      "source": "web"
+    },
+    {
+      "title": "Electron - Download for Windows - FileHorse",
+      "url": "https://www.filehorse.com/download-electron/",
+      "date": "2026-03-25",
+      "last_updated": "2026-04-02",
+      "snippet": "Electron. March, 25th 2026 - 136 MB - Open Source. Free Download. Safe & Secure. Review · Screenshots · Change Log · Old Versions. Latest Version. Electron 41.1 ...",
+      "source": "web"
+    },
+    {
+      "title": "Releases · electron/electron - GitHub",
+      "url": "https://github.com/electron/electron/releases/",
+      "date": "2025-10-23",
+      "last_updated": "2025-10-25",
+      "snippet": "Release Notes for v41.1.1. Fixes. Fixed a crash when calling contentTracing.getTraceBufferUsage() while a trace session is active.",
+      "source": "web"
+    },
+    {
+      "title": "RStudio Desktop Pro",
+      "url": "https://dailies.rstudio.com/rstudio/globemaster-allium/electron-pro/noble-amd64-xcopy/2026-04-0-daily-451-pro6/",
+      "snippet": "Version, 2026.04.0-daily+451.pro6. Download URL, https://s3.amazonaws.com/rstudio-ide-build/electron/jammy/amd64/rstudio-pro-2026.04.0-daily-451.pro6-amd64 ...",
+      "source": "web"
+    },
+    {
+      "title": "Requests Extremely Slow & Stuck, Mass Wasted Calls - Bug Reports",
+      "url": "https://forum.cursor.com/t/requests-extremely-slow-stuck-mass-wasted-calls/156325",
+      "date": "2026-03-31",
+      "last_updated": "2026-04-02",
+      "snippet": "The first thing that jumps out is your version. 2.4.37 is from February 12. The current stable is 2.6.x, and there have been a lot of fixes for streaming ...",
+      "source": "web"
+    },
+    {
+      "title": "Updates - Electron Capture App | Ninja Docs",
+      "url": "https://docs.vdo.ninja/updates/updates-electron-capture-app",
+      "date": "2026-02-21",
+      "last_updated": "2026-03-11",
+      "snippet": "Current window: November 9, 2025 to March 9, 2026. Anything older ... Prefer documenting stable behavior in guides/reference pages, not in update logs.",
+      "source": "web"
+    },
+    {
+      "title": "8 posts tagged with \"Electron Internals\"",
+      "url": "https://electronjs.org/blog/tags/internals",
+      "date": "2016-07-28",
+      "last_updated": "2026-03-24",
+      "snippet": "This post introduces how Chromium is built as a library for Electron's use, and how the build system has evolved over the years. Using CEF​. The Chromium ...",
+      "source": "web"
+    },
+    {
+      "title": "Breaking change, in electron v41, WebContentsView, this ... - GitHub",
+      "url": "https://github.com/electron/electron/issues/50249",
+      "snippet": "Electron Version. 41.0.2. What operating system(s) are you using? macOS. Operating System Version. macOS Sequoia 15.7.3. What arch are you using?",
+      "source": "web"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 9,
+    "completion_tokens": 214,
+    "total_tokens": 223,
+    "search_context_size": "low",
+    "cost": {
+      "input_tokens_cost": 0.00001,
+      "output_tokens_cost": 0.00021,
+      "request_cost": 0.005,
+      "total_cost": 0.00522
+    }
+  },
+  "cachedAt": "2026-04-03T11:23:34.464Z"
+}

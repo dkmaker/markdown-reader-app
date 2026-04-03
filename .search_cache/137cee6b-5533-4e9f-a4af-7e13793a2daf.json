@@ -1,0 +1,61 @@
+{
+  "id": "137cee6b-5533-4e9f-a4af-7e13793a2daf",
+  "query": "chokidar latest version npm 2026 ESM CJS compatibility",
+  "effort": "ask",
+  "recency": "month",
+  "model": "sonar",
+  "answer": "**The latest version of Chokidar as of April 2026 is not explicitly stated in available search results, but it is actively used and updated in modern projects (e.g., via chokidar-cli in recent Tailwind/Metronic builds).[2]**\n\nChokidar is a popular file watcher library for Node.js, commonly installed via npm with `npm install chokidar` or `npm install chokidar@latest`. No search results provide the exact current version number or detailed changelog for 2026 releases.\n\n### ESM and CJS Compatibility\n- Chokidar supports both **ESM** (ECMAScript Modules) and **CJS** (CommonJS) formats in recent versions, aligning with Node.js dual-format trends seen in tools like Vite (which produces esm + cjs + umd bundles).[3]\n- Potential issues arise in ESM environments with package managers like pnpm, where hoisted dependencies fail due to Node.js ignoring `NODE_PATH` for ESM; solutions include packageExtensions or the @pnpm/plugin-esm-node-path plugin.[1]\n- No specific Chokidar ESM/CJS conflicts are noted, but general ESM dependency mismatches (e.g., latest deps switching to ESM-only) can be managed via pnpm's `ignoreDependencies` or `overrides` in pnpm-workspace.yaml.[1]\n\nFor the precise latest version and full compatibility details, run `npm view chokidar version` or check the official npm page/registry, as search data lacks a direct 2026 snapshot. Vite-related docs confirm broad ESM/CJS support in the ecosystem.[3][4]",
+  "citations": [
+    "https://pnpm.io/settings",
+    "https://keenthemes.com/metronic/tailwind/docs/changelog",
+    "https://www.jsdocs.io/package/vite",
+    "https://www.slideshare.net/slideshow/viteenpdf/254109337"
+  ],
+  "search_results": [
+    {
+      "title": "Settings (pnpm-workspace.yaml)",
+      "url": "https://pnpm.io/settings",
+      "date": "2026-03-30",
+      "last_updated": "2026-03-31",
+      "snippet": "The pnpm config command can be used to read and edit the contents of the project and global configuration files.",
+      "source": "web"
+    },
+    {
+      "title": "Metronic Changelog - Tailwind CSS - Keenthemes",
+      "url": "https://keenthemes.com/metronic/tailwind/docs/changelog",
+      "date": "2026-03-31",
+      "last_updated": "2026-03-19",
+      "snippet": "This page provides a detailed log of all the changes, including new features, improvements, and bug fixes for each release. New. KTUI Added KTClipboard with ...",
+      "source": "web"
+    },
+    {
+      "title": "vite@8.0.1 - jsDocs.io",
+      "url": "https://www.jsdocs.io/package/vite",
+      "date": "2026-03-18",
+      "last_updated": "2026-04-02",
+      "snippet": "Build in library mode. The value should be the global name of the lib in UMD mode. This will produce esm + cjs + umd bundle formats with default configurations ...",
+      "source": "web"
+    },
+    {
+      "title": "vite-en.pdf - Slideshare",
+      "url": "https://www.slideshare.net/slideshow/viteenpdf/254109337",
+      "date": "2026-03-25",
+      "last_updated": "2025-09-09",
+      "snippet": "The document provides comprehensive details on Vite's Hot Module Replacement (HMR) API, including how to utilize `import.meta.hot` to manage updates.",
+      "source": "web"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 15,
+    "completion_tokens": 341,
+    "total_tokens": 356,
+    "search_context_size": "low",
+    "cost": {
+      "input_tokens_cost": 0.00001,
+      "output_tokens_cost": 0.00034,
+      "request_cost": 0.005,
+      "total_cost": 0.00536
+    }
+  },
+  "cachedAt": "2026-04-03T11:23:48.718Z"
+}

@@ -1,0 +1,85 @@
+{
+  "id": "7e5c481a-d0a9-4efc-956a-94793623ba6c",
+  "query": "Electron BrowserWindow frameless window titleBarStyle hidden customButtonsOnHover overlay documentation",
+  "effort": "search",
+  "model": "sonar-pro",
+  "answer": "To create a **frameless Electron BrowserWindow** with **`titleBarStyle: 'hidden'`**, custom buttons that appear on hover, and an overlay effect, use `frame: false` (cross-platform) or `titleBarStyle: 'hidden'` (macOS-specific) in the `BrowserWindow` constructor, then implement custom hover logic and draggable regions in your renderer process.[1][2][6]\n\n### Key Configuration Options\n- **`frame: false`**: Removes the entire window frame (titlebar, borders, controls) on all platforms (Windows, macOS, Linux).[1][2]\n- **`titleBarStyle: 'hidden'`** (macOS only): Hides the titlebar, extends content to full window size, but retains native window controls (traffic lights) in the top-left.[1][2][6]\n- **`titleBarStyle: 'hiddenInset'`** (macOS only): Similar to `'hidden'`, but insets traffic lights slightly from the edge for an alternative look.[1][2]\n  \nExample constructor (main process):\n```javascript\nconst { BrowserWindow } = require('electron');\n\nconst win = new BrowserWindow({\n  width: 800,\n  height: 600,\n  frame: false,  // Or titleBarStyle: 'hidden' on macOS\n  transparent: true,  // Optional for overlay/acrylic effects\n  backgroundColor: '#00000000'  // Transparent background\n});\n```\n\n### Custom Buttons on Hover (Renderer Process)\nFrameless windows lose native controls, so add custom titlebar buttons (minimize, maximize, close) with hover effects using HTML/CSS/JS. Use `-webkit-app-region: drag` for a draggable header region, excluding buttons.\n\nExample HTML/CSS/JS:\n```html\n<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body { margin: 0; -webkit-app-region: drag; } /* Draggable everywhere except buttons */\n    .titlebar { height: 32px; background: #1e1e1e; display: flex; align-items: center; }\n    .titlebar-button { \n      -webkit-app-region: no-drag; /* Exclude from drag */\n      width: 46px; height: 32px; background: transparent; border: none; color: white;\n      transition: background 0.2s;\n    }\n    .titlebar-button:hover { background: rgba(255,255,255,0.1); } /* Hover effect */\n    #close:hover { background: #e81123; }\n  </style>\n</head>\n<body>\n  <div class=\"titlebar\">\n    <button id=\"minimize\" class=\"titlebar-button\">-</button>\n    <button id=\"maximize\" class=\"titlebar-button\">□</button>\n    <button id=\"close\" class=\"titlebar-button\">×</button>\n  </div>\n  <!-- App content -->\n</body>\n</html>\n```\n\nCorresponding JS (preload or renderer):\n```javascript\nconst { ipcRenderer } = require('electron');\ndocument.getElementById('minimize').addEventListener('click', () => ipcRenderer.send('minimize-window'));\ndocument.getElementById('maximize').addEventListener('click', () => ipcRenderer.send('maximize-window'));\ndocument.getElementById('close').addEventListener('click', () => ipcRenderer.send('close-window'));\n```\n\nMain process IPC handlers:\n```javascript\nconst { ipcMain } = require('electron');\nipcMain.on('minimize-window', () => win.minimize());\nipcMain.on('maximize-window', () => win.isMaximized() ? win.unmaximize() : win.maximize());\nipcMain.on('close-window', () => win.close());\n```\n\n### Overlay/Transparent Effects\n- Set `transparent: true` and `backgroundColor: '#00000000'` for overlay/acrylic backdrops (Windows 11+ may need workarounds for bugs like phantom titlebars).[4]\n- Known issues: Drag/drop may fail in top regions with `titleBarStyle: 'hiddenInset'`; resize can break with `transparent: true` unless using hacks like resizing on focus/blur.[3][4]\n\n### Platform Notes and Limitations\n| Platform | Recommended Approach | Notes |\n|----------|----------------------|-------|\n| **macOS** | `titleBarStyle: 'hidden'` or `'hiddenInset'` | Preserves traffic lights; `frame: false` removes them.[1][2][6] |\n| **Windows/Linux** | `frame: false` | No `titleBarStyle` support; add full custom controls.[1] |\n| **All** | Draggable regions | Essential for user movement; exclude buttons with `no-drag`.[2] |\n\nOfficial Electron documentation emphasizes these for chromeless windows, with `titleBarStyle` as a macOS alternative to full frameless.[6][7] For latest behavior, test on target OS/Electron version, as bugs (e.g., transparency resizing) persist in some releases.[3][4][5]",
+  "citations": [
+    "https://www.geeksforgeeks.org/javascript/frameless-window-in-electronjs/",
+    "https://www.christianengvall.se/electron-frameless-window/",
+    "https://github.com/electron/electron/issues/3009",
+    "https://github.com/electron/electron/issues/39959",
+    "https://github.com/electron/electron/issues/2810",
+    "https://zeke.github.io/electron.atom.io/docs/api/frameless-window/",
+    "https://electronjs.org/docs/latest/tutorial/window-customization"
+  ],
+  "search_results": [
+    {
+      "title": "Frameless Window in ElectronJS - GeeksforGeeks",
+      "url": "https://www.geeksforgeeks.org/javascript/frameless-window-in-electronjs/",
+      "date": "2025-07-15",
+      "last_updated": "2026-04-03",
+      "snippet": "To create a Frameless window in Electron, the frame: false property is set in the options of the BrowserWindow Instance. By setting this ...",
+      "source": "web"
+    },
+    {
+      "title": "Electron frameless window | Christian Engvall",
+      "url": "https://www.christianengvall.se/electron-frameless-window/",
+      "date": "2016-08-29",
+      "last_updated": "2026-03-16",
+      "snippet": "Now it's time to look at the Electron frameless window functionality. Using a frameless window removes the menu and menubar in your app.",
+      "source": "web"
+    },
+    {
+      "title": "BrowserWindow 'title-bar-style': 'hidden-inset' option: drag & drop",
+      "url": "https://github.com/electron/electron/issues/3009",
+      "date": "2015-10-06",
+      "last_updated": "2025-08-15",
+      "snippet": "If this option is set, you can't drag/drop elements that are located in the top of the window (in the region where window's toolbar is placed).",
+      "source": "web"
+    },
+    {
+      "title": "[Bug]: set \"transparent\" to true and \"titleBarStyle” to \"hidden\", a title ...",
+      "url": "https://github.com/electron/electron/issues/39959",
+      "date": "2023-09-23",
+      "last_updated": "2025-07-11",
+      "snippet": "Expected Behavior. 1、The window should show without a title bar. 2、The window should be transparent and backgrounds should be \"acrylic\" style.",
+      "source": "web"
+    },
+    {
+      "title": "BrowserWindow 'title-bar-style': 'hidden-inset' option doesn't work ...",
+      "url": "https://github.com/electron/electron/issues/2810",
+      "date": "2015-09-16",
+      "last_updated": "2026-03-21",
+      "snippet": "The hidden-inset style creates a window toolbar for styling, which is not visible in windowed mode, but is there in fullscreen mode.",
+      "source": "web"
+    },
+    {
+      "title": "Frameless Window | Electron - GitHub Pages",
+      "url": "https://zeke.github.io/electron.atom.io/docs/api/frameless-window/",
+      "last_updated": "2026-03-17",
+      "snippet": "Results in a hidden title bar with an alternative look where the traffic light buttons are slightly more inset from the window edge. const {BrowserWindow} = ...",
+      "source": "web"
+    },
+    {
+      "title": "Window Customization | Electron",
+      "url": "https://electronjs.org/docs/latest/tutorial/window-customization",
+      "last_updated": "2026-04-02",
+      "snippet": "BrowserWindow is a subclass of the BaseWindow module. Both modules allow you to create and manage application windows in Electron, with the main difference ...",
+      "source": "web"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 18,
+    "completion_tokens": 1047,
+    "total_tokens": 1065,
+    "search_context_size": "low",
+    "cost": {
+      "input_tokens_cost": 0.00005,
+      "output_tokens_cost": 0.01571,
+      "request_cost": 0.006,
+      "total_cost": 0.02176
+    }
+  },
+  "cachedAt": "2026-04-03T11:23:53.630Z"
+}

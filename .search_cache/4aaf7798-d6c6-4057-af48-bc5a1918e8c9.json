@@ -1,0 +1,78 @@
+{
+  "id": "4aaf7798-d6c6-4057-af48-bc5a1918e8c9",
+  "query": "Electron TypeScript project setup 2025 2026 best practices tsconfig",
+  "effort": "search",
+  "recency": "year",
+  "model": "sonar-pro",
+  "answer": "**For an Electron TypeScript project in 2026, use Electron Forge for official scaffolding with TypeScript support, combined with Vite for fast builds via vite-electron-builder, and enable strict security like contextIsolation: true.**[1][4]\n\n### Recommended Setup Steps\n1. **Scaffold with Electron Forge**: Run `npx @electron-forge/cli@latest create my-app --template=typescript-webpack` for a ready TypeScript template with packaging and publishing.[1]\n2. **Enhance with Modern Tools**: Integrate vite-electron-builder for Vite's HMR and fast bundling, or use secure-electron-template for React/Redux with built-in security.[1]\n3. **Monorepo Structure (Optional but Best for Scale)**: Use pnpm workspaces with shared-types package for types across main/renderer processes to catch errors instantly via TypeScript.[3][4]\n4. **Add Developer Tools**: Include electron-reloader for auto-reload, electron-debug for troubleshooting, and electron-util for OS-specific features.[1]\n\n### tsconfig.json Best Practices\nConfigure for Electron's dual Node/browser environments with strict typing. Here's a production-ready example adapted for 2025/2026 Node.js/Electron compatibility:\n\n```json\n{\n  \"compilerOptions\": {\n    \"target\": \"ES2022\",\n    \"lib\": [\"ES2022\", \"DOM\", \"DOM.Iterable\"],\n    \"module\": \"ESNext\",\n    \"moduleResolution\": \"bundler\",\n    \"allowImportingTsExtensions\": true,\n    \"resolveJsonModule\": true,\n    \"isolatedModules\": true,\n    \"noEmit\": true,\n    \"strict\": true,\n    \"noUnusedLocals\": true,\n    \"noUnusedParameters\": true,\n    \"noFallthroughCasesInSwitch\": true,\n    \"skipLibCheck\": true,\n    \"esModuleInterop\": true,\n    \"allowSyntheticDefaultImports\": true,\n    \"forceConsistentCasingInFileNames\": true,\n    \"outDir\": \"./dist\",\n    \"rootDir\": \"./src\"\n  },\n  \"include\": [\"src/**/*\"],\n  \"exclude\": [\"node_modules\", \"dist\"]\n}\n```\n\n- **Key Settings Explained**: \"target\": \"ES2022\" for modern JS features; \"strict\": true for type safety; \"module\": \"ESNext\" with bundler resolution for Vite/Webpack; separate configs for main/renderer if needed (e.g., \"module\": \"commonjs\" in main tsconfig).[2][4]\n- Adjust for main process CJS compatibility: Pin ESM-only deps like chokidar to ^3.6.0 to avoid import errors.[4]\n\n### Security & Performance Best Practices\n- **Security**: Always set `contextIsolation: true` and `nodeIntegration: false` in BrowserWindow; expose IPC via preload scripts only.[4]\n- **Pitfalls to Avoid**: Don't disable contextIsolation for \"convenience\"; handle CJS/ESM mismatches in main process.[4]\n- **Packaging**: Use Electron Builder for installers, code signing, and auto-updates across platforms.[1]\n- **Migration/Incremental TS**: Start with `npx tsc --init`, mix JS/TS files, add \"build\": \"tsc\" to package.json scripts.[2]\n\nThis setup leverages 2025/2026 ecosystem improvements for efficiency and maintainability.[1][4] For React/Angular, extend with electron-react-boilerplate or Angular workspaces.[1][3]",
+  "citations": [
+    "https://www.capitalcompute.com/top-tools-and-libraries-to-use-with-electron-in-2025/",
+    "https://www.abbacustechnologies.com/node-js-with-typescript-should-you-make-the-switch-in-2025/",
+    "https://sourcygen.com/from-web-to-desktop-create-apps-with-electron-and-angular/",
+    "https://www.heykyo.com/posts/2026/02/electron-desktop-app-dev-practice/",
+    "https://github.com/ElectronNET/Electron.NET/wiki/What's-New",
+    "https://dev.co/typescript-react-best-practices-clean-maintainable-code"
+  ],
+  "search_results": [
+    {
+      "title": "Top Electron Tools & Libraries for Developers 2025 - Capital Compute",
+      "url": "https://www.capitalcompute.com/top-tools-and-libraries-to-use-with-electron-in-2025/",
+      "date": "2025-09-04",
+      "last_updated": "2025-09-19",
+      "snippet": "Discover the best Electron tools and libraries for 2025. Boost cross-platform desktop app development with secure, fast, and modern workflows.",
+      "source": "web"
+    },
+    {
+      "title": "Node.js with TypeScript: Should You Make the Switch in 2025?",
+      "url": "https://www.abbacustechnologies.com/node-js-with-typescript-should-you-make-the-switch-in-2025/",
+      "date": "2025-08-15",
+      "last_updated": "2026-03-30",
+      "snippet": "Today in 2025, Node.js is one of the top 5 backend technologies worldwide, and its versatility makes it suitable for microservices, APIs, IoT applications, and ...",
+      "source": "web"
+    },
+    {
+      "title": "From Web to Desktop - Create Apps with Electron and Angular",
+      "url": "https://sourcygen.com/from-web-to-desktop-create-apps-with-electron-and-angular/",
+      "date": "2025-04-12",
+      "last_updated": "2026-03-11",
+      "snippet": "This simple project will help you go fast and directly start building desktop apps in Typescript with live reload.",
+      "source": "web"
+    },
+    {
+      "title": "Electron Desktop App AI Development Practice - Kyo's Garden",
+      "url": "https://www.heykyo.com/posts/2026/02/electron-desktop-app-dev-practice/",
+      "date": "2026-02-10",
+      "last_updated": "2026-03-31",
+      "snippet": "Recording the experience of using Claude Code for development over the past two days, pushing an Electron desktop app frontend from zero to 98% completion.",
+      "source": "web"
+    },
+    {
+      "title": "What's New · ElectronNET/Electron.NET Wiki - GitHub",
+      "url": "https://github.com/ElectronNET/Electron.NET/wiki/What's-New",
+      "date": "2025-10-31",
+      "snippet": "Runtime Identifier (RID) selection is now a first-class part of the project configuration, allowing developers to explicitly target specific platforms and ...",
+      "source": "web"
+    },
+    {
+      "title": "TypeScript + React: Best Practices for Clean, Maintainable Code",
+      "url": "https://dev.co/typescript-react-best-practices-clean-maintainable-code",
+      "date": "2025-11-27",
+      "last_updated": "2026-04-01",
+      "snippet": "Choose the Right Types, Then Tighten Them · Prefer Explicit Props Types · Model State With Discriminated Unions · Keep Components Small and Predictable · Make Hooks ...",
+      "source": "web"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 16,
+    "completion_tokens": 736,
+    "total_tokens": 752,
+    "search_context_size": "low",
+    "cost": {
+      "input_tokens_cost": 0.00005,
+      "output_tokens_cost": 0.01104,
+      "request_cost": 0.006,
+      "total_cost": 0.01709
+    }
+  },
+  "cachedAt": "2026-04-03T11:23:38.217Z"
+}
