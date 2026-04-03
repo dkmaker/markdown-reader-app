@@ -1066,6 +1066,12 @@ function updatePaneVisibility() {
 
 function openInNewTab(filePath) {
   if (!currentFolder) return;
+  // Reuse existing tab if already open
+  const existing = tabs.find(t => t.path === filePath);
+  if (existing) {
+    switchTab(existing.id);
+    return;
+  }
   const parts = filePath.split('/');
   const name = parts[parts.length - 1].replace(/\.md$/i, '');
   const tab = createTab(filePath, name);
