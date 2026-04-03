@@ -33,7 +33,7 @@ export interface ElectronAPI {
   setZoomLevel: (zoom: number) => Promise<void>;
 
   // Context menu
-  showTreeContextMenu: (opts: { relativePath: string; fullPath: string; isFile?: boolean }) => Promise<void>;
+  showTreeContextMenu: (opts: { relativePath: string; fullPath: string; isFile?: boolean; isAlreadyOpen?: boolean }) => Promise<void>;
   showTabContextMenu: (opts: { tabId: string; isLocked: boolean; isSplit: boolean; tabCount: number }) => Promise<void>;
   showContentContextMenu: (opts: { hasSelection: boolean; selectedText: string; relativePath: string; fullPath: string; lineRef: string }) => Promise<void>;
   onContextMenuAction: (callback: (data: { action: string; text: string }) => void) => void;

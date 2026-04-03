@@ -711,12 +711,7 @@
     user-select: none;
     height: 32px;
     align-items: stretch;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    margin: -48px -64px 24px;
-    padding: 0;
-    width: calc(100% + 128px);
+    flex-shrink: 0;
   }
 
   .pane {
@@ -726,8 +721,19 @@
     display: none;
   }
   .pane.active { display: block; }
+  .pane.split-active {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+  }
+  .pane.split-active .pane-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 48px 64px 120px;
+  }
   .pane:focus { outline: none; }
-  .pane + .pane.active { border-left: 2px solid var(--accent); }
+  .pane + .pane.active, .pane + .pane.split-active { border-left: 2px solid var(--accent); }
 
   .pane .pane-article {
     max-width: 780px;
@@ -1054,12 +1060,38 @@ function updatePaneVisibility() {
   const container = document.getElementById('panes-container');
   container.querySelectorAll('.pane').forEach(p => {
     const id = p.id.replace('pane-', '');
-    if (id === activeTabId || (splitMode && id === splitTabId)) {
-      p.classList.add('active');
-      p.style.display = 'block';
-    } else {
-      p.classList.remove('active');
+    const isVisible = id === activeTabId || (splitMode && id === splitTabId);
+
+    p.classList.remove('active', 'split-active');
+    // Remove scroll wrappers from previous split
+    const existingScroll = p.querySelector('.pane-scroll');
+    if (existingScroll) {
+      while (existingScroll.firstChild) p.appendChild(existingScroll.firstChild);
+      existingScroll.remove();
+    }
+
+    if (!isVisible) {
       p.style.display = 'none';
+      return;
+    }
+
+    if (splitMode) {
+      // Wrap content in a scroll div below the tab bar
+      p.classList.add('split-active');
+      p.style.display = '';
+      const scrollDiv = document.createElement('div');
+      scrollDiv.className = 'pane-scroll';
+      // Move all children except pane-tab-bar into scroll div
+      const children = Array.from(p.children);
+      for (const child of children) {
+        if (!child.classList.contains('pane-tab-bar')) {
+          scrollDiv.appendChild(child);
+        }
+      }
+      p.appendChild(scrollDiv);
+    } else {
+      p.classList.add('active');
+      p.style.display = '';
     }
   });
 }
@@ -1809,7 +1841,8 @@ function treeContextMenu(e, relativePath) {
   if (!currentFolder) return;
   const sep = currentFolder.includes('\\') ? '\\' : '/';
   const fullPath = currentFolder + sep + relativePath.replace(/[/\\]/g, sep);
-  api.showTreeContextMenu({ relativePath, fullPath, isFile: relativePath.endsWith('.md') });
+  const isAlreadyOpen = tabs.some(t => t.path === relativePath);
+  api.showTreeContextMenu({ relativePath, fullPath, isFile: relativePath.endsWith('.md'), isAlreadyOpen });
 }
 
 api.onContextMenuAction((data) => {

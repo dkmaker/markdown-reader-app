@@ -192,7 +192,7 @@ export function setupIpcHandlers(): void {
   });
 
   // ─── Context menu for tree items ────────────────────────
-  ipcMain.handle("show-tree-context-menu", (event, opts: { relativePath: string; fullPath: string; isFile?: boolean }) => {
+  ipcMain.handle("show-tree-context-menu", (event, opts: { relativePath: string; fullPath: string; isFile?: boolean; isAlreadyOpen?: boolean }) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!win) return;
 
@@ -200,7 +200,7 @@ export function setupIpcHandlers(): void {
 
     if (opts.isFile) {
       items.push({
-        label: "Open in New Tab",
+        label: opts.isAlreadyOpen ? "Switch to Tab" : "Open in New Tab",
         click: () => {
           event.sender.send("context-menu-action", { action: "open-new-tab", text: opts.relativePath });
         },

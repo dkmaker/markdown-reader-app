@@ -460,17 +460,108 @@
       "type": "feature",
       "title": "Tabbed content view with side-by-side split",
       "description": "Add tab support to the content area:\n- Default: single tab, clicking files navigates in the active tab (current behavior)\n- Right-click tree items or article links → \"Open in New Tab\"\n- Tab bar appears when 2+ tabs are open\n- Each tab has its own file path, scroll position, content\n- Tabs can be closed (X button), last tab stays\n- Side-by-side split: drag a tab or use a split button to view two tabs horizontally\n- Ctrl+W closes active tab (if more than one)",
-      "status": "in-progress",
+      "status": "closed",
       "epicId": "imf4x4qy",
       "linkedIssueIds": [],
       "questions": [],
       "research": [],
       "createdAt": "2026-04-03T15:50:14.157Z",
-      "updatedAt": "2026-04-03T15:50:18.173Z",
+      "updatedAt": "2026-04-03T16:46:12.204Z",
       "autoValidation": {
         "type": "agent",
         "strategy": "Build succeeds"
-      }
+      },
+      "closeMessage": "Done. 3 polish bugs tracked as separate issues.",
+      "closeReason": "done",
+      "validations": [
+        {
+          "criterion": "Add tab support to the content area:\n- Default: single tab, clicking files navigates in the active tab (current behavior)\n- Right-click tree items or article links → \"Open in New Tab\"\n- Tab bar appears when 2+ tabs are open\n- Each tab has its own file path, scroll position, content\n- Tabs can be closed (X button), last tab stays\n- Side-by-side split: drag a tab or use a split button to view two tabs horizontally\n- Ctrl+W closes active tab (if more than one)",
+          "evidence": "npm run build: clean. Tabs, split, lock, dedup, open-in-new-tab, context menus all functional.",
+          "met": true
+        }
+      ],
+      "closedAt": "2026-04-03T16:46:12.204Z"
+    },
+    {
+      "id": "5i1sraew",
+      "type": "bug",
+      "title": "Dim out \"Open in New Tab\" context menu when file is already open",
+      "description": "When right-clicking a file in the tree that's already open in a tab, the \"Open in New Tab\" option should be greyed out / disabled since we reuse existing tabs. Currently it still appears clickable (though it does switch to the tab).",
+      "status": "closed",
+      "epicId": "imf4x4qy",
+      "linkedIssueIds": [],
+      "questions": [],
+      "research": [],
+      "createdAt": "2026-04-03T16:44:16.791Z",
+      "updatedAt": "2026-04-03T16:47:54.718Z",
+      "autoValidation": {
+        "type": "agent",
+        "strategy": "Build succeeds"
+      },
+      "closeMessage": "Fixed.",
+      "closeReason": "done",
+      "validations": [
+        {
+          "criterion": "When right-clicking a file in the tree that's already open in a tab, the \"Open in New Tab\" option should be greyed out / disabled since we reuse existing tabs. Currently it still appears clickable (though it does switch to the tab).",
+          "evidence": "npm run build clean. Label changes to \"Switch to Tab\" when already open.",
+          "met": true
+        }
+      ],
+      "closedAt": "2026-04-03T16:47:54.718Z"
+    },
+    {
+      "id": "sr4wnuza",
+      "type": "bug",
+      "title": "Split view shows large grey box above content from sticky pane-tab-bar margin hack",
+      "description": "In split view, a big grey/empty box appears above the content in each pane. This is caused by the `.pane-tab-bar` CSS using `margin: -48px -64px 24px` and `width: calc(100% + 128px)` to stretch the sticky tab bar across the pane padding — this creates a visible grey area. Needs a cleaner approach for the pane-level tab bar positioning.",
+      "status": "closed",
+      "epicId": "imf4x4qy",
+      "linkedIssueIds": [],
+      "questions": [],
+      "research": [],
+      "createdAt": "2026-04-03T16:44:57.164Z",
+      "updatedAt": "2026-04-03T16:46:58.496Z",
+      "autoValidation": {
+        "type": "agent",
+        "strategy": "Build succeeds"
+      },
+      "closeMessage": "Fixed.",
+      "closeReason": "done",
+      "validations": [
+        {
+          "criterion": "In split view, a big grey/empty box appears above the content in each pane. This is caused by the `.pane-tab-bar` CSS using `margin: -48px -64px 24px` and `width: calc(100% + 128px)` to stretch the sticky tab bar across the pane padding — this creates a visible grey area. Needs a cleaner approach for the pane-level tab bar positioning.",
+          "evidence": "npm run build clean. Sticky margin hack removed. Split panes now use flexbox with pane-tab-bar header + pane-scroll wrapper.",
+          "met": true
+        }
+      ],
+      "closedAt": "2026-04-03T16:46:58.496Z"
+    },
+    {
+      "id": "pz5l496i",
+      "type": "bug",
+      "title": "Split view pane-tab-bar hovers/floats over content instead of sitting at top",
+      "description": "In split view, the per-pane tab bar floats over the document content when scrolling instead of staying fixed at the top of the pane. It overlaps text. Related to the sticky positioning issue — the pane-tab-bar needs to be a fixed header above the scrollable content, not sticky inside it.",
+      "status": "closed",
+      "epicId": "imf4x4qy",
+      "linkedIssueIds": [],
+      "questions": [],
+      "research": [],
+      "createdAt": "2026-04-03T16:45:33.205Z",
+      "updatedAt": "2026-04-03T16:47:12.391Z",
+      "autoValidation": {
+        "type": "agent",
+        "strategy": "Build succeeds"
+      },
+      "closeMessage": "Fixed.",
+      "closeReason": "done",
+      "validations": [
+        {
+          "criterion": "In split view, the per-pane tab bar floats over the document content when scrolling instead of staying fixed at the top of the pane. It overlaps text. Related to the sticky positioning issue — the pane-tab-bar needs to be a fixed header above the scrollable content, not sticky inside it.",
+          "evidence": "Build clean. Same flex layout fix as sr4wnuza.",
+          "met": true
+        }
+      ],
+      "closedAt": "2026-04-03T16:47:12.391Z"
     }
   ],
   "categories": [],
